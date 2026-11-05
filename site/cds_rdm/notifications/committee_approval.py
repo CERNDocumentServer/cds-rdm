@@ -23,7 +23,10 @@ from invenio_notifications.services.generators import (
     RecipientGenerator,
     UserEmailBackend,
 )
-from invenio_requests.records.api import Request
+from invenio_notifications.services.uow import NotificationOp
+from invenio_records_resources.services.uow import UnitOfWork
+from invenio_requests.customizations.event_types import CommentEventType
+from invenio_requests.records.api import Request, RequestEvent
 from invenio_users_resources.notifications.filters import UserPreferencesRecipientFilter
 from invenio_users_resources.notifications.generators import UserRecipient
 
@@ -31,6 +34,45 @@ from .generators import (
     EPWorkflowCommunityMembersRecipient,
     GroupEmailRecipientGenerator,
 )
+
+
+class CommitteeApprovalActionNotificationOp(NotificationOp):
+    """Notification op that adds the comment left with an accept/decline.
+
+    ``RequestsService.execute_action`` runs the action first and only then
+    creates the comment event (from ``data.payload.content``) in the same unit
+    of work, so the action itself never sees the comment. After commit, we look
+    for that comment among the operations registered after this one and put its
+    content in ``notification.context["message"]``.
+    """
+
+    def __init__(self, notification: Notification, request: Request) -> None:
+        """Initialise with the notification and the request it is about."""
+        super().__init__(notification)
+        self._request_id = str(request.id)
+
+    def _action_comment(self, uow: UnitOfWork) -> str | None:
+        """Return the content of the comment created with the action, if any."""
+        ops = uow._operations
+        start = ops.index(self) + 1 if self in ops else 0
+        for op in ops[start:]:
+            event = getattr(op, "_record", None)
+            if (
+                isinstance(event, RequestEvent)
+                and event.request_id == self._request_id
+                and getattr(event.type, "type_id", None) == CommentEventType.type_id
+            ):
+                content = (event.get("payload") or {}).get("content")
+                if content:
+                    return content
+        return None
+
+    def on_post_commit(self, uow: UnitOfWork) -> None:
+        """Attach the action comment, then dispatch the notification."""
+        message = self._action_comment(uow)
+        if message:
+            self._notification.context["message"] = message
+        super().on_post_commit(uow)
 
 
 class CommitteeApprovalNotificationBuilder(NotificationBuilder):
@@ -105,4 +147,35 @@ class CommitteeApprovalDeclineNotificationBuilder(CommitteeApprovalNotificationB
     recipients: ClassVar[list[RecipientGenerator]] = [
         UserRecipient("request.created_by"),
         EPWorkflowCommunityMembersRecipient("request.topic"),
+    ]
+
+
+class CommitteeApprovalRefereeAcceptNotificationBuilder(
+    CommitteeApprovalNotificationBuilder
+):
+    """Notify the referee e-group when a request is accepted.
+
+    Separate from :class:`CommitteeApprovalAcceptNotificationBuilder` so the
+    referees get their own template.
+    """
+
+    type: ClassVar[str] = f"{CommitteeApprovalAcceptNotificationBuilder.type}.referees"
+    recipients: ClassVar[list[RecipientGenerator]] = [
+        GroupEmailRecipientGenerator("request.receiver"),
+    ]
+
+
+class CommitteeApprovalRefereeDeclineNotificationBuilder(
+    CommitteeApprovalNotificationBuilder
+):
+    """Notify the referee e-group when a request is declined.
+
+    Separate from :class:`CommitteeApprovalDeclineNotificationBuilder` so the
+    referees get their own template (without the record link, as their access
+    to the record is revoked on decline).
+    """
+
+    type: ClassVar[str] = f"{CommitteeApprovalDeclineNotificationBuilder.type}.referees"
+    recipients: ClassVar[list[RecipientGenerator]] = [
+        GroupEmailRecipientGenerator("request.receiver"),
     ]

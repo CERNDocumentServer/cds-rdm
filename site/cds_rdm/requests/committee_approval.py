@@ -42,7 +42,10 @@ from ..generators import (
 )
 from ..notifications.committee_approval import (
     CommitteeApprovalAcceptNotificationBuilder,
+    CommitteeApprovalActionNotificationOp,
     CommitteeApprovalDeclineNotificationBuilder,
+    CommitteeApprovalRefereeAcceptNotificationBuilder,
+    CommitteeApprovalRefereeDeclineNotificationBuilder,
     CommitteeApprovalSubmitNotificationBuilder,
 )
 
@@ -326,14 +329,17 @@ class CommitteeApprovalAcceptAction(actions.AcceptAction):
         # Store on the request payload so the UI can display it.
         self.request["payload"]["approved_report_number"] = report_number
 
-        uow.register(
-            NotificationOp(
-                CommitteeApprovalAcceptNotificationBuilder.build(
-                    identity=identity,
-                    request=self.request,
+        # The comment left with the action (if any) is added to the emails.
+        for builder in (
+            CommitteeApprovalAcceptNotificationBuilder,
+            CommitteeApprovalRefereeAcceptNotificationBuilder,
+        ):
+            uow.register(
+                CommitteeApprovalActionNotificationOp(
+                    builder.build(identity=identity, request=self.request),
+                    self.request,
                 )
             )
-        )
         super().execute(identity, uow)
 
 
@@ -358,14 +364,17 @@ class CommitteeApprovalDeclineAction(actions.DeclineAction):
     def execute(self, identity: Identity, uow: UnitOfWork) -> None:
         """Execute decline."""
         _remove_committee_approval_grant(self.request, uow)
-        uow.register(
-            NotificationOp(
-                CommitteeApprovalDeclineNotificationBuilder.build(
-                    identity=identity,
-                    request=self.request,
+        # The comment left with the action (if any) is added to the emails.
+        for builder in (
+            CommitteeApprovalDeclineNotificationBuilder,
+            CommitteeApprovalRefereeDeclineNotificationBuilder,
+        ):
+            uow.register(
+                CommitteeApprovalActionNotificationOp(
+                    builder.build(identity=identity, request=self.request),
+                    self.request,
                 )
             )
-        )
         super().execute(identity, uow)
 
 
