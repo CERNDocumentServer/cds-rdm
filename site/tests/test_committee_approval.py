@@ -8,8 +8,10 @@
 """Integration tests for the Committee Approval workflow."""
 
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
+import jinja2
 import pytest
 import requests
 from flask_principal import RoleNeed
@@ -38,6 +40,13 @@ from cds_rdm.generators import (
     committee_approval_grant_origin,
 )
 from cds_rdm.notifications import generators
+from cds_rdm.notifications.committee_approval import (
+    CommitteeApprovalAcceptNotificationBuilder,
+    CommitteeApprovalDeclineNotificationBuilder,
+    CommitteeApprovalRefereeAcceptNotificationBuilder,
+    CommitteeApprovalRefereeDeclineNotificationBuilder,
+    CommitteeApprovalSubmitNotificationBuilder,
+)
 from cds_rdm.notifications.generators import GroupEmailRecipientGenerator
 from cds_rdm.requests.committee_approval import (
     APPRN_PID_TYPE,
@@ -189,7 +198,11 @@ def test_group_email_recipient_generator_no_name_returns_empty():
 def test_ep_community_members_recipient_generator(
     monkeypatch, enrolled, expected_recipients
 ):
-    """Managers and owners of an enrolled community are recipients, others are not."""
+    """Accept and decline notify managers and owners only for an enrolled community.
+
+    The submitter and the referee e-group are always included. Curators and
+    readers are not.
+    """
     members = {
         "manager-id": "manager",
         "owner-id": "owner",
@@ -224,15 +237,180 @@ def test_ep_community_members_recipient_generator(
     )
 
     record = SimpleNamespace(parent={"communities": {"default": "community-1"}})
+    for builder in (
+        CommitteeApprovalAcceptNotificationBuilder,
+        CommitteeApprovalDeclineNotificationBuilder,
+    ):
+        notification = Notification(
+            type=builder.type,
+            context={
+                "request": {
+                    "created_by": {"id": "submitter"},
+                    "receiver": {"id": EP_GROUP_NAME, "name": EP_GROUP_NAME},
+                    "topic": record,
+                }
+            },
+        )
+        recipients = builder.build_recipients(notification)
+
+        # The referee e-group gets its own notification (and template).
+        assert set(recipients) == {*expected_recipients, "submitter"}
+
+
+@pytest.mark.parametrize(
+    "builder",
+    [
+        CommitteeApprovalRefereeAcceptNotificationBuilder,
+        CommitteeApprovalRefereeDeclineNotificationBuilder,
+    ],
+)
+def test_referee_notification_builders_notify_only_the_referee_group(builder):
+    """The referee accept/decline notifications go to the e-group only."""
     notification = Notification(
-        type="committee-approval-request.accept",
-        context={"request": {"topic": record}},
+        type=builder.type,
+        context={
+            "request": {
+                "created_by": {"id": "submitter"},
+                "receiver": {"id": EP_GROUP_NAME, "name": EP_GROUP_NAME},
+            }
+        },
     )
-    result = generators.EPWorkflowCommunityMembersRecipient("request.topic")(
-        notification, {}
+    recipients = builder.build_recipients(notification)
+
+    assert builder.type.endswith(".referees")
+    assert recipients == {
+        EP_GROUP_NAME: Recipient(data={"email": f"{EP_GROUP_NAME}@cern.ch"})
+    }
+
+
+# ---------------------------------------------------------------------------
+# Accept/decline notifications (templates, pure unit)
+# ---------------------------------------------------------------------------
+
+TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates" / "semantic-ui"
+REQUEST_LINK = "https://cds.test/me/requests/req-1"
+RECORD_LINK = "https://cds.test/records/rec-1"
+
+
+def _render(notification_type, message=None, payload=None, topic=None):
+    """Render all blocks of a committee approval notification template."""
+    env = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(str(TEMPLATES_DIR)),
+        undefined=jinja2.StrictUndefined,
+    )
+    env.globals["_"] = lambda text: text
+    env.globals["config"] = {
+        "SITE_UI_URL": "https://cds.test",
+        "CDS_SERVICE_ELEMENT_URL": "https://help.test",
+    }
+    context = {
+        "request": {
+            "id": "req-1",
+            "payload": payload
+            or {
+                "approval_label": "EP approval",
+                "approved_report_number": f"CERN-EP-{YEAR}-001",
+            },
+            "topic": topic or {"id": "rec-1", "metadata": {"title": "A paper"}},
+        }
+    }
+    if message:
+        context["message"] = message
+    template = env.get_template(f"invenio_notifications/{notification_type}.jinja")
+    ctx = template.new_context(
+        {
+            "notification": SimpleNamespace(context=context),
+            "recipient": SimpleNamespace(data={"email": "someone@cern.ch"}),
+        }
+    )
+    list(template.root_render_func(ctx))
+    return {block: "".join(func(ctx)) for block, func in template.blocks.items()}
+
+
+@pytest.mark.parametrize(
+    ("notification_type", "greeting", "has_record_link"),
+    [
+        (
+            CommitteeApprovalAcceptNotificationBuilder.type,
+            "Dear community managers and owners",
+            True,
+        ),
+        (
+            CommitteeApprovalDeclineNotificationBuilder.type,
+            "Dear community managers and owners",
+            True,
+        ),
+        (CommitteeApprovalRefereeAcceptNotificationBuilder.type, "Dear referees", True),
+        # Referees lose access to the record on decline: no record link.
+        (
+            CommitteeApprovalRefereeDeclineNotificationBuilder.type,
+            "Dear referees",
+            False,
+        ),
+    ],
+)
+def test_action_templates(notification_type, greeting, has_record_link):
+    """Greeting, links and the action comment (only when there is one)."""
+    with_comment = _render(notification_type, "<p>Please fix <b>section 2</b>.</p>")
+    without_comment = _render(notification_type)
+
+    for body in ("html_body", "plain_body", "md_body"):
+        assert greeting in with_comment[body]
+        assert REQUEST_LINK in with_comment[body]
+        assert (RECORD_LINK in with_comment[body]) is has_record_link
+        assert "Comment:" in with_comment[body]
+        assert "Comment:" not in without_comment[body]
+    assert "<b>section 2</b>" in with_comment["html_body"]
+    assert "Please fix section 2." in with_comment["plain_body"]
+    # Only the submitter and community managers/owners must create the public
+    # version, so only their accept email reminds them of this final step.
+    has_reminder = notification_type == CommitteeApprovalAcceptNotificationBuilder.type
+    for body in ("html_body", "plain_body", "md_body"):
+        assert ("not the final step" in without_comment[body]) is has_reminder
+
+
+def test_submit_template_shows_experiment_and_approval_details():
+    """Referees see the experiment and the sign-off answers in the email."""
+    payload = {
+        "rapid_approval": True,
+        "cb_review_completed": True,
+        "cb_process_type": "accelerated",
+        "paper_signed": False,
+        "num_non_signers": 3,
+        "controversy": True,
+        "additional_communication": "Needed for the conference",
+    }
+    topic = {
+        "id": "rec-1",
+        "metadata": {"title": "A paper"},
+        "custom_fields": {
+            "cern:experiments": [
+                {"id": "ATLAS", "title": {"en": "ATLAS"}},
+                {"id": "CMS"},
+            ]
+        },
+    }
+    rendered = _render(
+        CommitteeApprovalSubmitNotificationBuilder.type,
+        payload=payload,
+        topic=topic,
     )
 
-    assert set(result) == expected_recipients
+    for body in ("html_body", "plain_body", "md_body"):
+        text = rendered[body]
+        assert "Dear referees" in text
+        assert "Experiment:" in text and "ATLAS, CMS" in text
+        assert "Rapid approval:" in text and "Requested" in text
+        assert "Yes (accelerated)" in text
+        assert "No (3 non-signer(s))" in text
+        assert "Controversy:" in text
+        assert "Needed for the conference" in text
+
+    no_experiment = _render(
+        CommitteeApprovalSubmitNotificationBuilder.type,
+        payload=payload,
+    )
+    assert "Experiment:" not in no_experiment["plain_body"]
 
 
 # ---------------------------------------------------------------------------
@@ -568,6 +746,55 @@ def test_committee_approval_submit_decline(
     assert declined.data["status"] == "declined"
     assert declined.data["payload"].get("approved_report_number") is None
     assert PersistentIdentifier.query.filter_by(pid_type=APPRN_PID_TYPE).count() == 0
+
+
+@pytest.mark.parametrize("action", ["accept", "decline"])
+def test_committee_approval_action_notifies_users_and_referees_with_comment(
+    record_in_enrolled_community,
+    community_manager,
+    ep_referee,
+    ep_request_payload,
+    monkeypatch,
+    action,
+    app,
+    db,
+):
+    """Accept/decline send one notification to users and one to the referees.
+
+    Both carry the comment left with the action.
+    """
+    sent = []
+    monkeypatch.setattr(
+        "invenio_notifications.services.uow.broadcast_notification",
+        SimpleNamespace(delay=sent.append),
+    )
+    request = current_requests_service.create(
+        identity=community_manager.identity,
+        data=ep_request_payload,
+        request_type=current_request_type_registry.lookup("committee-approval"),
+        receiver={"group": EP_GROUP_NAME},
+        topic={"record": record_in_enrolled_community.id},
+    )
+    comment = "<p>Please see the referee report.</p>"
+
+    current_requests_service.execute_action(
+        identity=ep_referee.identity,
+        id_=request.id,
+        action=action,
+        data={"payload": {"content": comment, "format": "html"}},
+    )
+
+    action_notifications = {
+        n["type"]: n
+        for n in sent
+        if n["type"].startswith(f"committee-approval-request.{action}")
+    }
+    assert set(action_notifications) == {
+        f"committee-approval-request.{action}",
+        f"committee-approval-request.{action}.referees",
+    }
+    for notification in action_notifications.values():
+        assert notification["context"]["message"] == comment
 
 
 # ---------------------------------------------------------------------------

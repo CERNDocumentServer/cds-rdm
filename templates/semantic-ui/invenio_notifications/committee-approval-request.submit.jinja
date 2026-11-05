@@ -16,6 +16,27 @@
     ui=config.SITE_UI_URL
     )
 %}
+{% set payload = committee_request.payload %}
+{% set experiments = [] %}
+{% for experiment in record.get("custom_fields", {}).get("cern:experiments", []) %}
+    {% set _ignored = experiments.append(experiment.get("title", {}).get("en") or experiment.get("id")) %}
+{% endfor %}
+{% set experiment_names = experiments | select | join(", ") %}
+{% set cb_review = _("Yes") if payload.get("cb_review_completed") else _("No") %}
+{% if payload.get("cb_review_completed") and payload.get("cb_process_type") %}
+    {% set cb_review = "{answer} ({process})".format(answer=cb_review, process=payload.cb_process_type) %}
+{% endif %}
+{% set paper_signed = _("Yes") if payload.get("paper_signed") else _("No") %}
+{% if not payload.get("paper_signed") and payload.get("num_non_signers") %}
+    {% set paper_signed = _("{answer} ({count} non-signer(s))").format(answer=paper_signed, count=payload.num_non_signers) %}
+{% endif %}
+{% set details = [
+    (_("Rapid approval:"), _("Requested") if payload.get("rapid_approval") else _("Not requested")),
+    (_("CB review completed:"), cb_review),
+    (_("Paper signed by whole collaboration:"), paper_signed),
+    (_("Controversy:"), _("Yes") if payload.get("controversy") else _("No")),
+] %}
+{% set additional_communication = payload.get("additional_communication") %}
 
 {%- block subject -%}
     [CDS] {{ _("Request for {approval_label} of '{record_title}'").format(approval_label=approval_label, record_title=record_title) }}
@@ -24,7 +45,7 @@
 {%- block html_body -%}
     <table style="font-family:'Lato',Helvetica,Arial,sans-serif;border-spacing:15px">
         <tr>
-            <td> {{ _("Dear referree") }},
+            <td>{{ _("Dear referees") }},
             </td>
         </tr>
         <tr>
@@ -36,6 +57,19 @@
             <td>
                 <strong>{{ _("Title:") }}</strong> {{ record_title }}<br>
                 <strong>{{ _("Record:") }}</strong> <a href="{{ record_link }}">{{ record_link }}</a>
+                {%- if experiment_names %}<br>
+                <strong>{{ _("Experiment:") }}</strong> {{ experiment_names }}
+                {%- endif %}
+            </td>
+        </tr>
+        <tr>
+            <td>
+                {%- for label, value in details %}
+                <strong>{{ label }}</strong> {{ value }}<br>
+                {%- endfor %}
+                {%- if additional_communication %}
+                <strong>{{ _("Additional communication:") }}</strong> {{ additional_communication }}
+                {%- endif %}
             </td>
         </tr>
         <tr>
@@ -59,13 +93,17 @@
 {%- endblock html_body %}
 
 {%- block plain_body -%}
-{{ _("Dear referree") }},
+{{ _("Dear referees") }},
 
 {{ _("A new {approval_label} request has been submitted for the following document:").format(approval_label=approval_label) }}
 
 {{ _("Title:") }} {{ record_title }}
 {{ _("Record:") }} {{ record_link }}
-
+{% if experiment_names %}{{ _("Experiment:") }} {{ experiment_names }}
+{% endif %}
+{% for label, value in details %}{{ label }} {{ value }}
+{% endfor %}{% if additional_communication %}{{ _("Additional communication:") }} {{ additional_communication }}
+{% endif %}
 {{ _("Please review the document and register your decision at the link below.") }}
 
 {{ _("Review the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}
@@ -79,13 +117,17 @@ CERN Document Server {{ config.SITE_UI_URL }}
 {%- endblock plain_body %}
 
 {%- block md_body -%}
-{{ _("Dear {recipient}").format(recipient=recipient_full_name) }},
+{{ _("Dear referees") }},
 
 {{ _("A new {approval_label} request has been submitted for the following document:").format(approval_label=approval_label) }}
 
 **{{ _("Title:") }}** {{ record_title }}
 **{{ _("Record:") }}** {{ record_link }}
-
+{% if experiment_names %}**{{ _("Experiment:") }}** {{ experiment_names }}
+{% endif %}
+{% for label, value in details %}**{{ label }}** {{ value }}
+{% endfor %}{% if additional_communication %}**{{ _("Additional communication:") }}** {{ additional_communication }}
+{% endif %}
 {{ _("Please review the document and register your decision at the link below.") }}
 
 {{ _("Review the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}

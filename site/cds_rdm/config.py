@@ -139,3 +139,6 @@ whenever the allocator URL is in use; if it is unset while the URL is set,
 accepting a ``CERN-EP`` request fails fast rather than minting a (possibly
 duplicate) local number.
 """
+
+REQUESTS_DECLINE_COMMENT_REQUIRED = True
+"""Require a comment when declining requests."""

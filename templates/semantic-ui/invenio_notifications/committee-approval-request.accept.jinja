@@ -2,7 +2,8 @@
 {% set record = committee_request.topic %}
 {% set request_id = committee_request.id %}
 {% set record_title = record.metadata.title %}
-{% set approval_label = committee_request.payload.get("approval_label") or "EP Committee approval" %}
+{% set approval_label = committee_request.payload.get("approval_label") or "Committee approval" %}
+{% set message = notification.context.get("message") %}
 {% set help_url = config.CDS_SERVICE_ELEMENT_URL %}
 {# TODO: use request.links.self_html when https://github.com/inveniosoftware/invenio-rdm-records/issues/1327 is resolved #}
 {% set request_link = "{ui}/me/requests/{id}".format(
@@ -18,6 +19,7 @@
     )
 %}
 {% set report_number = committee_request.payload.get("approved_report_number") %}
+{% set public_step = _("Create final public version") %}
 
 {%- block subject -%}
     [CDS] {{ _("{approval_label} request accepted for '{record_title}'").format(approval_label=approval_label, record_title=record_title) }}
@@ -44,6 +46,17 @@
             <td><strong>{{ _("Approval report number:") }}</strong> {{ report_number }}</td>
         </tr>
         {% endif %}
+        {% if message %}
+        <tr>
+            <td>
+                <strong>{{ _("Comment:") }}</strong><br>
+                {{ message | safe }}
+            </td>
+        </tr>
+        {% endif %}
+        <tr>
+            <td><strong>{{ _("Please note that this approval is not the final step: the document is not public yet. You still need to create the final public version in the {step} step on the record page.").format(step='<a href="' ~ record_link ~ '">' ~ public_step ~ '</a>') | safe }}</strong></td>
+        </tr>
         <tr>
             <td>{{ _("The approval can now be found on the record. You can review the request at the link below.") }}</td>
         </tr>
@@ -73,6 +86,11 @@
 {{ _("Record:") }} {{ record_link }}
 {% if report_number %}{{ _("Approval report number:") }} {{ report_number }}
 {% endif %}
+{% if message %}{{ _("Comment:") }}
+{{ message | striptags }}
+
+{% endif %}{{ _("Please note that this approval is not the final step: the document is not public yet. You still need to create the final public version in the {step} step on the record page.").format(step=public_step ~ " (" ~ record_link ~ ")") }}
+
 {{ _("The approval can now be found on the record. You can review the request at the link below.") }}
 
 {{ _("View the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}
@@ -94,6 +112,11 @@ CERN Document Server {{ config.SITE_UI_URL }}
 **{{ _("Record:") }}** {{ record_link }}
 {% if report_number %}**{{ _("Approval report number:") }}** {{ report_number }}
 {% endif %}
+{% if message %}**{{ _("Comment:") }}**
+{{ message | striptags }}
+
+{% endif %}**{{ _("Please note that this approval is not the final step: the document is not public yet. You still need to create the final public version in the {step} step on the record page.").format(step="[" ~ public_step ~ "](" ~ record_link ~ ")") }}**
+
 {{ _("The approval can now be found on the record. You can review the request at the link below.") }}
 
 {{ _("View the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}

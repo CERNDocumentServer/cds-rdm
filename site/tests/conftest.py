@@ -75,6 +75,8 @@ from cds_rdm.inspire_harvester.writer import InspireWriter
 from cds_rdm.notifications.committee_approval import (
     CommitteeApprovalAcceptNotificationBuilder,
     CommitteeApprovalDeclineNotificationBuilder,
+    CommitteeApprovalRefereeAcceptNotificationBuilder,
+    CommitteeApprovalRefereeDeclineNotificationBuilder,
     CommitteeApprovalSubmitNotificationBuilder,
 )
 from cds_rdm.permissions import (
@@ -349,6 +351,8 @@ def app_config(app_config, mock_datacite_client, mock_crossref_client):
         CommitteeApprovalSubmitNotificationBuilder.type: DummyNotificationBuilder,
         CommitteeApprovalAcceptNotificationBuilder.type: DummyNotificationBuilder,
         CommitteeApprovalDeclineNotificationBuilder.type: DummyNotificationBuilder,
+        CommitteeApprovalRefereeAcceptNotificationBuilder.type: DummyNotificationBuilder,
+        CommitteeApprovalRefereeDeclineNotificationBuilder.type: DummyNotificationBuilder,
         CommentRequestEventCreateNotificationBuilder.type: DummyNotificationBuilder,
         CommentRequestEventReplyNotificationBuilder.type: DummyNotificationBuilder,
         CommunityInclusionSubmittedNotificationBuilder.type: DummyNotificationBuilder,

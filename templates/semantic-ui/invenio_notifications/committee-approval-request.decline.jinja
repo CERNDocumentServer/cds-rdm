@@ -2,7 +2,8 @@
 {% set record = committee_request.topic %}
 {% set request_id = committee_request.id %}
 {% set record_title = record.metadata.title %}
-{% set approval_label = committee_request.payload.get("approval_label") or "EP Committee approval" %}
+{% set approval_label = committee_request.payload.get("approval_label") or "Committee approval" %}
+{% set message = notification.context.get("message") %}
 {% set help_url = config.CDS_SERVICE_ELEMENT_URL %}
 {# TODO: use request.links.self_html when https://github.com/inveniosoftware/invenio-rdm-records/issues/1327 is resolved #}
 {% set request_link = "{ui}/me/requests/{id}".format(
@@ -38,6 +39,14 @@
                 <strong>{{ _("Record:") }}</strong> <a href="{{ record_link }}">{{ record_link }}</a>
             </td>
         </tr>
+        {% if message %}
+        <tr>
+            <td>
+                <strong>{{ _("Comment:") }}</strong><br>
+                {{ message | safe }}
+            </td>
+        </tr>
+        {% endif %}
         <tr>
             <td>{{ _("You can read the committee's comments and follow up at the link below.") }}</td>
         </tr>
@@ -66,7 +75,10 @@
 {{ _("Title:") }} {{ record_title }}
 {{ _("Record:") }} {{ record_link }}
 
-{{ _("You can read the committee's comments and follow up at the link below.") }}
+{% if message %}{{ _("Comment:") }}
+{{ message | striptags }}
+
+{% endif %}{{ _("You can read the committee's comments and follow up at the link below.") }}
 
 {{ _("View the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}
 
@@ -86,7 +98,10 @@ CERN Document Server {{ config.SITE_UI_URL }}
 **{{ _("Title:") }}** {{ record_title }}
 **{{ _("Record:") }}** {{ record_link }}
 
-{{ _("You can read the committee's comments and follow up at the link below.") }}
+{% if message %}**{{ _("Comment:") }}**
+{{ message | striptags }}
+
+{% endif %}{{ _("You can read the committee's comments and follow up at the link below.") }}
 
 {{ _("View the {approval_label} request:").format(approval_label=approval_label) }} {{ request_link }}
 
