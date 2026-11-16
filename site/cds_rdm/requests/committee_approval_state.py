@@ -11,6 +11,7 @@
 from flask import current_app, g
 from invenio_access.permissions import system_identity
 from invenio_communities.generators import CommunityRoleNeed
+from invenio_i18n import gettext as _
 from invenio_rdm_records.requests.record_deletion import current_rdm_records_service
 from invenio_requests.proxies import current_requests_service
 
@@ -81,9 +82,17 @@ def _get_open_request(record_id, parent_record=None):
         if not hits:
             return None
         req = hits[0]
+        status = req.get("status")
+        # Status is needed for the workflow timeline for every viewer, but the
+        # request link must only be exposed when the current user can read it.
+        request_record = current_requests_service.record_cls.get_record(req["id"])
+        if not current_requests_service.check_permission(
+            g.identity, "read", request=request_record
+        ):
+            return {"status": status}
         return {
             "id": req["id"],
-            "status": req.get("status"),
+            "status": status,
             "links": req.get("links", {}),
         }
     except Exception:
@@ -133,6 +142,58 @@ def _check_can_create_public(can_submit, ea, record_id):
         return True  # fail open — backend will re-validate
 
 
+def _build_status_only(open_request, approved_report_number, committee_approval):
+    """Compact status for non-actors (manage menu + reader sidebar).
+
+    Returns None when approval has not started yet (UI stays hidden).
+    """
+    request_status = (open_request or {}).get("status")
+    report_numbers = approved_report_number or []
+    public_recid = (committee_approval or {}).get("approved_public_version")
+
+    if public_recid:
+        return {
+            "text": None,
+            "icon": None,
+            "info": None,
+            "description": None,
+            "public_recid": public_recid,
+            "link_text": _("View published record"),
+        }
+    if report_numbers:
+        return {
+            "text": _("Accepted"),
+            "icon": "check",
+            "info": None,
+            "description": ", ".join(report_numbers),
+            "public_recid": None,
+            "link_text": None,
+        }
+    if request_status == "submitted":
+        return {
+            "text": _("In progress"),
+            "icon": "info",
+            "info": _(
+                "The request has been submitted and is awaiting committee review."
+            ),
+            "description": None,
+            "public_recid": None,
+            "link_text": None,
+        }
+    if request_status == "declined":
+        return {
+            "text": _("Declined"),
+            "icon": "info",
+            "info": _(
+                "The request was declined. A community manager or owner can submit again."
+            ),
+            "description": None,
+            "public_recid": None,
+            "link_text": None,
+        }
+    return None
+
+
 def get_committee_approval_state(record_ui, record=None):
     """Return committee approval state for the record landing page.
 
@@ -151,6 +212,7 @@ def get_committee_approval_state(record_ui, record=None):
       - approval_date: str or None
       - committee_approval: dict — raw parent committee_approval (for frontend version badges)
       - draft_record_id: str or None
+      - status_only: dict or None — text/icon/info/description/public_recid/link_text
     """
     # Read committee_approval from the parent.
     ea = _get_parent_committee_approval(record)
@@ -183,6 +245,7 @@ def get_committee_approval_state(record_ui, record=None):
             "draft_record_id": draft_record_id,
             "can_view_reviewed_version": can_view_reviewed_version,
             "cern_scientific_community_id": None,
+            "status_only": None,
         }
 
     # Check community enrollment.
@@ -200,6 +263,7 @@ def get_committee_approval_state(record_ui, record=None):
             "committee_approval": {},
             "draft_record_id": None,
             "can_view_reviewed_version": False,
+            "status_only": None,
         }
 
     record_id = record_ui.get("id") if record_ui else None
@@ -230,6 +294,7 @@ def get_committee_approval_state(record_ui, record=None):
                 "committee_approval": {},
                 "draft_record_id": None,
                 "can_view_reviewed_version": False,
+                "status_only": None,
             }
         can_submit = False
         can_create_public = False
@@ -255,4 +320,7 @@ def get_committee_approval_state(record_ui, record=None):
         "draft_record_id": None,
         "can_view_reviewed_version": False,
         "cern_scientific_community_id": cern_scientific_community_id,
+        "status_only": _build_status_only(
+            open_request, approved_report_number, ea
+        ),
     }
