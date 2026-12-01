@@ -2054,7 +2054,7 @@ wheels = [
 
 [[package]]
 name = "invenio-jobs"
-version = "12.0.1"
+version = "12.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "invenio-administration" },
@@ -2064,9 +2064,9 @@ dependencies = [
     { name = "invenio-records-resources" },
     { name = "invenio-users-resources" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/85/54/9c297a5cd75b8c56c428363d5cbff8b3218c7f015abd864e83e157e393de/invenio_jobs-12.0.1.tar.gz", hash = "sha256:8c8f5a886ff4a433f62649a584e9ef10c47120e82e610c60480728d5273f7279", size = 78338, upload-time = "2026-11-19T07:45:42.651Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/af/76/364e1a0e5281f572618717cb5b6df9fba1be2784d11fec6c8186f8472a7d/invenio_jobs-12.0.2.tar.gz", hash = "sha256:8a918d2e922a3fc977373b6aef628e6df7a55ceaf9c04ada311bccc2e1b82b20", size = 78829, upload-time = "2026-11-19T11:08:10.558Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9a/eb/e1c00fc96147dd0375d93a48b7da77699a8068039372c61d32bf470ba3f9/invenio_jobs-12.0.1-py3-none-any.whl", hash = "sha256:f1e6124e7076d1f3460b35aa029260fa8f0b94234441781722b17ae6c13d5a6a", size = 213427, upload-time = "2026-11-19T07:45:41.543Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/f3/0c06f71f16a793a65cbfeecf0968c4d788cefa7a8ba9c0f6274b256a9264/invenio_jobs-12.0.2-py3-none-any.whl", hash = "sha256:74d00b04088c5d2e622ed2ff59fc5751918877df566618f6b076a8c174dc04bc", size = 213990, upload-time = "2026-11-19T11:08:09.451Z" },
 ]
 
 [[package]]
