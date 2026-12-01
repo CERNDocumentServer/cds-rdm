@@ -166,31 +166,36 @@ class CopyrightMapper(MapperBase):
     id = "metadata.copyright"
 
     def map_value(self, src_record, ctx, logger):
-        """Transform copyrights."""
+        """Transform copyrights to free text."""
         src_metadata = src_record.get("metadata", {})
-        # format: "© {holder} {year}, {statement} {url}"
+        # format: "© {holder} {year} ({material}), {url}" (ignore statement)
         copyrights = src_metadata.get("copyright", [])
         result_list = []
 
         for cp in copyrights:
-            holder = cp.get("holder", "")
-            statement = cp.get("statement", "")
-            url = cp.get("url", "")
-            year = str(cp.get("year", ""))
+            holder = (cp.get("holder") or "").strip()
+            url = (cp.get("url") or "").strip()
+            material = (cp.get("material") or "").strip()
+            year = cp.get("year")
+            year_s = str(year).strip() if year not in (None, "") else ""
 
-            if not any([holder, statement, url, year]):
-                return None
-            else:
-                parts = []
-                if holder or year:
-                    holder_year = " ".join(filter(None, [holder, year]))
-                    parts.append(f"{holder_year}")
-                if statement or url:
-                    statement_url = " ".join(filter(None, [statement, url]))
-                    parts.append(statement_url)
-                rdm_copyright = "© " + ", ".join(parts)
+            if not any([holder, url, year_s, material]):
+                continue
 
-                result_list.append(rdm_copyright)
+            parts = []
+            holder_year = " ".join(filter(None, [holder, year_s]))
+            if material:
+                holder_year = (
+                    f"{holder_year} ({material})" if holder_year else f"({material})"
+                )
+            if holder_year:
+                parts.append(holder_year)
+            if url:
+                parts.append(url)
+            result_list.append("© " + ", ".join(parts))
+
+        if not result_list:
+            return None
         return "<br />".join(result_list)
 
 
