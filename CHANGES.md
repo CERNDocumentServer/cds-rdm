@@ -1,5 +1,9 @@
 # Changes
 
+Version 2.6.1 (released 2026-12-01)
+
+- chore(setup): bump invenio-jobs
+
 Version 2.6.0 (released 2026-11-27)
 
 - feat(search): boost default fields and require every word
