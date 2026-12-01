@@ -997,7 +997,7 @@ def test_transform_author_affiliations_with_mixed_identifiers(running_app):
 
 
 def test_transform_copyrights_complete(running_app):
-    """Test CopyrightMapper with complete copyright info."""
+    """Test CopyrightMapper with holder, year, material, url (statement ignored)."""
     src_metadata = {
         "copyright": [
             {
@@ -1005,6 +1005,7 @@ def test_transform_copyrights_complete(running_app):
                 "year": 2023,
                 "statement": "All rights reserved",
                 "url": "https://cern.ch",
+                "material": "publication",
             }
         ]
     }
@@ -1017,14 +1018,15 @@ def test_transform_copyrights_complete(running_app):
 
     result = mapper.map_value(src_record, ctx, logger)
 
-    assert result == "© CERN 2023, All rights reserved https://cern.ch"
+    assert result == "© CERN 2023 (publication), https://cern.ch"
 
 
 def test_transform_copyrights_multiple(running_app):
-    """Test CopyrightMapper with multiple copyrights."""
+    """Test CopyrightMapper with multiple copyrights; statement-only is ignored."""
     src_metadata = {
         "copyright": [
             {"holder": "CERN", "year": 2023},
+            {"holder": "Springer", "year": 2024},
             {"statement": "CC BY 4.0"},
         ]
     }
@@ -1037,7 +1039,7 @@ def test_transform_copyrights_multiple(running_app):
 
     result = mapper.map_value(src_record, ctx, logger)
 
-    assert result == "© CERN 2023<br />© CC BY 4.0"
+    assert result == "© CERN 2023<br />© Springer 2024"
 
 
 def test_transform_copyrights_empty(running_app):
@@ -1053,6 +1055,36 @@ def test_transform_copyrights_empty(running_app):
     result = mapper.map_value(src_record, ctx, logger)
 
     assert result is None
+
+
+def test_transform_copyrights_holder_only(running_app):
+    """Test CopyrightMapper with holder only."""
+    src_metadata = {"copyright": [{"holder": "CERN"}]}
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = CopyrightMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == "© CERN"
+
+
+def test_transform_copyrights_year_only(running_app):
+    """Test CopyrightMapper with year only."""
+    src_metadata = {"copyright": [{"year": 2023}]}
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = CopyrightMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == "© 2023"
 
 
 def test_transform_abstracts(running_app):
