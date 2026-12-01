@@ -143,12 +143,14 @@ class InspireHTTPReader(BaseReader):
         """Builds a query depending on the input data."""
         current_app.logger.info("Start reading data from INSPIRE.")
 
-        # Fetch all document types marked for CDS via the OAI set
+        # Curators mark records for CDS with the ForCDS OAI set. Also ask for
+        # Literature and CDS Hidden explicitly: INSPIRE can hide CDS Hidden
+        # behind the Literature default, and some CDS Hidden rows are not for us.
         oai_set = "ForCDS"
-
-        # INSPIRE's search defaults to the Literature collection, which hides
-        # records that only live in "CDS Hidden", so ask for those explicitly.
-        q = f'(_collections:"CDS Hidden" OR _oai.sets:{oai_set})'
+        q = (
+            f'(_collections:"CDS Hidden" OR _collections:Literature) '
+            f"AND _oai.sets:{oai_set}"
+        )
         if self._document_type and self._document_type != ALL_DOCUMENT_TYPES:
             q += f' AND document_type:"{self._document_type}"'
 
