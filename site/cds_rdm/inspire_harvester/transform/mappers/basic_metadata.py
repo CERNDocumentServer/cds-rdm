@@ -300,14 +300,16 @@ class SubjectsMapper(MapperBase):
         src_metadata = src_record.get("metadata", {})
         keywords = src_metadata.get("keywords", [])
         mapped_subjects = []
+        seen = set()
         for keyword in keywords:
             value = keyword.get("value")
-            if value:
-                mapped_subjects.append(
-                    {
-                        "subject": value,
-                    }
-                )
+            if not value:
+                continue
+            key = value.strip().casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            mapped_subjects.append({"subject": value})
 
         return mapped_subjects
 

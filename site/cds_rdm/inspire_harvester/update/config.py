@@ -23,6 +23,12 @@ from cds_rdm.inspire_harvester.update.fields.metadata import (
     ThesisPublicationDateUpdate,
 )
 
+
+def _subject_key(item):
+    """Case-insensitive subject identity."""
+    return (item.get("subject") or "").strip().casefold()
+
+
 UPDATE_STRATEGY_CONFIG = {
     # fields not included in the strategy raise error on update attempt
     "pids": PreferCurrentMergeDictUpdate(keep_incoming_keys=["doi"]),
@@ -33,7 +39,9 @@ UPDATE_STRATEGY_CONFIG = {
     "metadata.identifiers": IdentifiersFieldUpdate(),
     "metadata.related_identifiers": RelatedIdentifiersUpdate(),
     "metadata.publication_date": ThesisPublicationDateUpdate(),
-    "metadata.subjects": ListOfDictAppendUniqueUpdate(key_field="subject"),
+    "metadata.subjects": ListOfDictAppendUniqueUpdate(
+        key_field="subject", key_func=_subject_key
+    ),
     "metadata.languages": ListOfDictAppendUniqueUpdate(key_field="id"),
     "metadata.description": OverwriteFieldUpdate(),
     "metadata.additional_descriptions": ListOfDictAppendUniqueUpdate(
