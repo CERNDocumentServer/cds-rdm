@@ -34,6 +34,7 @@ from cds_rdm.inspire_harvester.transform.mappers.custom_fields import (
     CERNFieldsMapper,
     ConferenceMapper,
     ImprintMapper,
+    JournalMapper,
 )
 from cds_rdm.inspire_harvester.transform.mappers.files import FilesMapper
 from cds_rdm.inspire_harvester.transform.mappers.funding import FundingMapper
@@ -77,6 +78,7 @@ BASE_MAPPERS = (
     LanguagesMapper(),
     FundingMapper(),
     ImprintMapper(),
+    JournalMapper(),
     CERNFieldsMapper(),
     ConferenceMapper(),
     IdentifiersMapper(),
