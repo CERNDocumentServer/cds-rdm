@@ -289,6 +289,16 @@ class AdditionalDescriptionsMapper(MapperBase):
         return additional_descriptions
 
 
+def subject_key(value):
+    """Case-insensitive subject identity (strip + casefold)."""
+    return (value or "").strip().casefold()
+
+
+def subject_item_key(item):
+    """Case-insensitive subject identity for a subject dict."""
+    return subject_key(item.get("subject"))
+
+
 @dataclass(frozen=True)
 class SubjectsMapper(MapperBase):
     """Subjects mapper."""
@@ -300,14 +310,16 @@ class SubjectsMapper(MapperBase):
         src_metadata = src_record.get("metadata", {})
         keywords = src_metadata.get("keywords", [])
         mapped_subjects = []
+        seen = set()
         for keyword in keywords:
             value = keyword.get("value")
-            if value:
-                mapped_subjects.append(
-                    {
-                        "subject": value,
-                    }
-                )
+            if not value:
+                continue
+            key = subject_key(value)
+            if key in seen:
+                continue
+            seen.add(key)
+            mapped_subjects.append({"subject": value})
 
         return mapped_subjects
 

@@ -96,11 +96,24 @@ class ListOfDictAppendUniqueUpdate(FieldUpdateBase):
         self,
         key_field: str,
         *,
+        key_func=None,
         enrich_existing: bool = False,
     ):
-        """Initialize with the dict key used to identify items and the enrich flag."""
+        """Initialize with the dict key used to identify items and the enrich flag.
+
+        ``key_func``, when set, receives the list item and returns the identity
+        key (e.g. casefolded subject, inspire cnum). Otherwise ``key_field`` is
+        read from the item.
+        """
         self.key_field = key_field
+        self.key_func = key_func
         self.enrich_existing = enrich_existing
+
+    def _item_key(self, item):
+        """Identity key for a list item."""
+        if self.key_func is not None:
+            return self.key_func(item)
+        return item.get(self.key_field)
 
     def _deep_fill_missing(self, base, inc):
         """Recursively fill empty/missing keys in ``base`` with values from ``inc``."""
@@ -138,17 +151,15 @@ class ListOfDictAppendUniqueUpdate(FieldUpdateBase):
         audit = []
         conflicts = []
 
-        # index current by key
+        # index current by key (keep first occurrence; collapses prior dupes)
         idx_by_key = {}
         for idx, item in enumerate(cur_list):
-            k = item.get(self.key_field)
-            # keep first occurrence
+            k = self._item_key(item)
             idx_by_key.setdefault(k, idx)
 
         # process incoming
         for inc_item in inc_list:
-
-            k = inc_item.get(self.key_field)
+            k = self._item_key(inc_item)
             if k in idx_by_key:
                 if self.enrich_existing:
                     idx = idx_by_key[k]
