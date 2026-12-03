@@ -14,7 +14,6 @@ from flask import Blueprint, current_app, g, jsonify, request
 from flask_login import login_required
 from invenio_access.permissions import system_identity
 from invenio_communities.communities.records.api import Community
-from invenio_communities.generators import CommunityRoleNeed
 from invenio_db import db
 from invenio_pidstore.errors import PIDDoesNotExistError
 from invenio_pidstore.models import PersistentIdentifier
@@ -32,6 +31,7 @@ from cds_rdm.committee_approval_enrollments.utils import (
 )
 
 from .committee_approval import CommitteeApprovalRequest
+from .committee_approval_state import _check_can_manage_community
 
 
 def create_committee_approval_bp(app):
@@ -127,19 +127,17 @@ def create_committee_approval_bp(app):
         if not report_number:
             return jsonify({"message": "Record has no approved report number."}), 400
 
-        # Check that the calling user is a community manager/owner of the enrolled community.
+        # Check that the calling user is a community manager/owner of the enrolled
+        # community. This must stay the same set of people who may *submit* for
+        # approval, so it shares the helper backing the UI's ``can_submit`` flag
+        # instead of re-listing the roles here.
         default_community_id = (
             draft_record.data.get("parent", {}).get("communities", {}).get("default")
         )
         if not default_community_id:
             return jsonify({"message": "Record has no default community."}), 400
 
-        identity = g.identity
-        allowed_roles = ("curator", "manager", "owner")
-        if not any(
-            CommunityRoleNeed(default_community_id, role) in identity.provides
-            for role in allowed_roles
-        ):
+        if not _check_can_manage_community(default_community_id):
             return jsonify({"message": "Permission denied"}), 403
 
         # Reject if the calling version predates the approved version.
