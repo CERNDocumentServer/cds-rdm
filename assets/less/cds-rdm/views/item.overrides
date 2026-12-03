@@ -72,7 +72,14 @@
     // Reserve two lines for the title so cards with short titles
     // have the same height as cards with long titles.
     .header {
-      min-height: 2.57em;
+      min-height: 2*@lineHeight;
+    }
+
+    // Reserve two rows of small labels so labels wrapping onto a 
+    // second row have the same card height
+    .linked-record-metadata-labels {
+      min-height: 3*@lineHeight;
+      align-content: flex-start;
     }
   }
 
@@ -121,7 +128,7 @@
 .linked-record-metadata-labels {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: @relative2px; // Same as .ui.label margin-right
 
   .ui.label {
     margin: 0;
