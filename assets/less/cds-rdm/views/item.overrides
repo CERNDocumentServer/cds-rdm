@@ -68,6 +68,12 @@
     .content {
       flex-grow: 1;
     }
+
+    // Reserve two lines for the title so cards with short titles
+    // have the same height as cards with long titles.
+    .header {
+      min-height: 2.57em;
+    }
   }
 
   .linked-record-grid-image {
