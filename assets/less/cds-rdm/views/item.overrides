@@ -110,3 +110,14 @@
     }
   }
 }
+
+
+.linked-record-metadata-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .ui.label {
+    margin: 0;
+  }
+}
