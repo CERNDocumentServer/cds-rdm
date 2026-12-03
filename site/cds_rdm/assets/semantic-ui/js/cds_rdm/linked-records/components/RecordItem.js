@@ -32,7 +32,7 @@ const MetadataLabels = ({
   accessStatusId,
   accessStatus,
 }) => (
-  <div className="mb-10">
+  <div className="linked-record-metadata-labels mb-10">
     <Label size="small">{resourceType}</Label>
 
     <Label size="small">{publicationDate}</Label>
