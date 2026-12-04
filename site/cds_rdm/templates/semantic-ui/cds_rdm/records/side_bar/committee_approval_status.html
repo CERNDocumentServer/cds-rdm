@@ -1,0 +1,64 @@
+{#
+  Copyright (C) 2026 CERN.
+
+  CDS-RDM is free software; you can redistribute it and/or modify it
+  under the terms of the GPL-2.0 License; see LICENSE file for more details.
+-#}
+
+{#-
+  Status-only EP/committee approval view for community readers (no manage menu).
+  Copy comes from get_committee_approval_state().status_only (same payload the
+  manage-menu React path uses for owners/curators). Hidden until approval started.
+-#}
+{%- if not show_record_management_menu %}
+  {%- set ca = get_committee_approval_state(record_ui, record) %}
+  {%- if ca and ca.community_enrolled and not ca.can_submit and not ca.is_public_approved_record and ca.status_only %}
+    {%- set approval_label = ca.approval_label or _('Committee approval') %}
+    {%- set status = ca.status_only %}
+    <section
+      class="ui grid segment computer only sidebar-container rdm-sidebar"
+      aria-label="{{ _('%(approval_label)s request workflow', approval_label=approval_label) }}"
+    >
+      <div class="column pb-20 pt-0">
+        <div class="ui horizontal divider">
+          <h4 class="ui header">
+            {{ _('%(approval_label)s request workflow', approval_label=approval_label) }}
+          </h4>
+        </div>
+
+        <div class="committee-status-only">
+          <p class="committee-status-only-title">
+            {%- if status.public_recid %}
+              <a href="/records/{{ status.public_recid }}">
+                {{ status.link_text }}
+                <i class="external alternate icon ml-5"></i>
+              </a>
+            {%- else %}
+              {{ status.text }}
+              {%- if status.icon == 'check' %}
+                <i class="check green icon ml-5"></i>
+              {%- endif %}
+              {%- if status.info %}
+                {#- data-tooltip must not sit on the <i>: SUI tooltip ::before
+                    overrides the icon glyph and hides it. -#}
+                <span
+                  data-tooltip="{{ status.info | e }}"
+                  data-position="top center"
+                >
+                  <i
+                    class="info circle icon committee-step-info-icon"
+                    role="img"
+                    aria-label="{{ status.info | e }}"
+                  ></i>
+                </span>
+              {%- endif %}
+            {%- endif %}
+          </p>
+          {%- if status.description %}
+            <p class="committee-status-only-detail">{{ status.description }}</p>
+          {%- endif %}
+        </div>
+      </div>
+    </section>
+  {%- endif %}
+{%- endif %}
