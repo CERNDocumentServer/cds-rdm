@@ -32,7 +32,10 @@ from cds_rdm.inspire_harvester.transform.mappers.contributors import (
     ContributorsMapper,
     CreatibutorsMapper,
 )
-from cds_rdm.inspire_harvester.transform.mappers.custom_fields import ImprintMapper
+from cds_rdm.inspire_harvester.transform.mappers.custom_fields import (
+    ImprintMapper,
+    JournalMapper,
+)
 from cds_rdm.inspire_harvester.transform.mappers.files import FilesMapper
 from cds_rdm.inspire_harvester.transform.mappers.identifiers import (
     DOIMapper,
@@ -1542,6 +1545,61 @@ def test_transform_conference_mapper_fetch_fails(running_app):
         }
     ]
     assert ctx.errors == []
+
+
+def test_transform_journal_mapper(running_app):
+    """Test JournalMapper maps publication_info with a journal title."""
+    src_record = {
+        "metadata": {
+            "publication_info": [
+                {
+                    "cnum": "C23-09-25.2",
+                    "conference_record": {
+                        "$ref": "https://inspirehep.net/api/conferences/1"
+                    },
+                },
+                {
+                    "journal_title": "JINST",
+                    "journal_volume": "19",
+                    "journal_issue": "05",
+                    "page_start": "C05001",
+                    "material": "publication",
+                },
+                {
+                    "journal_title": "JINST",
+                    "material": "erratum",
+                    "artid": "E05001",
+                },
+            ]
+        }
+    }
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.CONFERENCE_PAPER, inspire_id="2734694"
+    )
+    result = JournalMapper().map_value(src_record, ctx, Logger(inspire_id="2734694"))
+    assert result == {
+        "title": "JINST",
+        "volume": "19",
+        "issue": "05",
+        "pages": "C05001",
+    }
+
+
+def test_transform_journal_mapper_missing(running_app):
+    """No journal_title on INSPIRE → no journal custom field."""
+    src_record = {
+        "metadata": {
+            "publication_info": [
+                {"cnum": "C19-05-19.1", "artid": "TUPTS011"},
+            ]
+        }
+    }
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.CONFERENCE_PAPER, inspire_id="1745667"
+    )
+    assert (
+        JournalMapper().map_value(src_record, ctx, Logger(inspire_id="1745667")) is None
+    )
 
 
 def _ctx():
