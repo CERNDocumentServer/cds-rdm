@@ -93,8 +93,9 @@ class FundingMapper(MapperBase):
     def map_value(self, src_record, ctx, logger):
         """Map funding_info entries to funder/award vocabulary references.
 
-        Requires vocabulary ids. Missing funder or award ids are reported as
-        curator errors (no free-text fallback).
+        Funders not found in the vocabulary are added as custom funders (by
+        name) and a warning is logged. Missing award ids, or entries without
+        any funder information, are reported as curator errors.
         """
         src_metadata = src_record.get("metadata", {})
         funding_info = src_metadata.get("funding_info", [])
@@ -119,13 +120,6 @@ class FundingMapper(MapperBase):
                 funder = award_hit.get("funder") or {}
                 funder_id = funder.get("id")
 
-            if agency and not funder_id:
-                ctx.errors.append(
-                    "Funder not found in vocabulary. "
-                    f"| details: agency={agency}"
-                )
-                continue
-
             if grant_number and not award_id:
                 ctx.errors.append(
                     "Award not found in vocabulary. "
@@ -133,14 +127,20 @@ class FundingMapper(MapperBase):
                 )
                 continue
 
-            if not funder_id:
+            if funder_id:
+                funding = {"funder": {"id": funder_id}}
+            elif agency and agency.strip():
+                logger.warning(
+                    "Funder not found in vocabulary, adding custom funder. "
+                    f"| details: agency={agency}"
+                )
+                funding = {"funder": {"name": agency.strip()}}
+            else:
                 ctx.errors.append(
-                    "Funding entry missing resolvable funder id. "
+                    "Funding entry missing resolvable funder id or name. "
                     f"| details: entry={entry}"
                 )
                 continue
-
-            funding = {"funder": {"id": funder_id}}
             if award_id:
                 funding["award"] = {"id": award_id}
             mapped.append(funding)
