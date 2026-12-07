@@ -1,12 +1,12 @@
 """Splits a multi-doc-type INSPIRE record into per-source sub-records."""
 
 from cds_rdm.inspire_harvester.logger import Logger
+from cds_rdm.inspire_harvester.transform.composer import RecordComposer
 from cds_rdm.inspire_harvester.transform.config import mapper_policy
 from cds_rdm.inspire_harvester.transform.context import MetadataSerializationContext
 from cds_rdm.inspire_harvester.transform.resource_types import (
     INSPIRE_DOCUMENT_TYPE_MAPPING,
 )
-from cds_rdm.inspire_harvester.utils import assert_unique_ids, deep_merge_all
 
 _ARXIV_SOURCES = {"arxiv"}
 
@@ -33,6 +33,7 @@ class InspireVersionSplitter:
         self.inspire_record = inspire_record
         self.inspire_id = self.inspire_record.get("id")
         self.policy = policy
+        self.composer = RecordComposer(policy=policy)
         self.ctx = ctx
         self.cds_id = cds_id
         self.main_res_type = ctx.resource_type
@@ -78,15 +79,11 @@ class InspireVersionSplitter:
                     inspire_id=self.inspire_id,
                     cds_rdm_id=self.cds_id,
                 )
-                mappers = self.policy.build_for(resource_type)
-                assert_unique_ids(mappers)
-                patches = [
-                    m.apply(self.inspire_record, version_ctx, self.logger)
-                    for m in mappers
-                ]
-
-                out_record = deep_merge_all(patches)
-                versions.append(out_record)
+                versions.append(
+                    self.composer.compose(
+                        self.inspire_record, version_ctx, self.logger
+                    )
+                )
         self.logger.info(
             f"Mapped {len(versions)} with "
             f"resource types {[v['metadata']['resource_type']['id'] for v in versions]}"

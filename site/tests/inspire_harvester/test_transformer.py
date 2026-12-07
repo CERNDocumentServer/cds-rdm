@@ -13,6 +13,7 @@ from edtf.parser.grammar import ParseException
 
 from cds_rdm.committee_approval_enrollments.models import CommitteeApprovalEnrollment
 from cds_rdm.inspire_harvester.logger import Logger
+from cds_rdm.inspire_harvester.transform.cleaners import DedupAdditionalDescriptions
 from cds_rdm.inspire_harvester.transform.context import MetadataSerializationContext
 from cds_rdm.inspire_harvester.transform.mappers.article import ArticleFilesMapper
 from cds_rdm.inspire_harvester.transform.mappers.basic_metadata import (
@@ -1202,7 +1203,11 @@ def test_transform_additional_descriptions(running_app):
 
     result = mapper.map_value(src_record, ctx, logger)
 
-    assert len(result) == 3
+    assert len(result) == 4
+    assert {
+        "description": "Main abstract",
+        "type": {"id": "abstract"},
+    } in result
     assert {
         "description": "Additional abstract",
         "type": {"id": "abstract"},
@@ -1212,6 +1217,26 @@ def test_transform_additional_descriptions(running_app):
         "type": {"id": "series-information"},
     } in result
     assert {"description": "Vol. 1", "type": {"id": "series-information"}} in result
+
+
+def test_dedup_additional_descriptions(running_app):
+    """Primary description is not also kept in additional_descriptions."""
+    record = {
+        "metadata": {
+            "description": "arXiv abstract",
+            "additional_descriptions": [
+                {"description": "Publisher abstract", "type": {"id": "abstract"}},
+                {"description": "arXiv abstract", "type": {"id": "abstract"}},
+                {"description": "Series Title", "type": {"id": "series-information"}},
+            ],
+        }
+    }
+    logger = Logger(inspire_id="12345")
+    DedupAdditionalDescriptions().clean(record, None, logger)
+    assert record["metadata"]["additional_descriptions"] == [
+        {"description": "Publisher abstract", "type": {"id": "abstract"}},
+        {"description": "Series Title", "type": {"id": "series-information"}},
+    ]
 
 
 def test_transform_additional_descriptions_public_notes(running_app):
