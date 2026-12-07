@@ -36,6 +36,9 @@ export const RecordVersionItemContent = ({ item, activeVersion, doi }) => {
 
   const showAccessStatus = item.access_status.id === "restricted";
 
+  const doiLink = item.links?.doi || `https://doi.org/${doi}`;
+  const isExternalDoi = item.pids?.doi?.provider !== "datacite";
+
   return (
     <List.Item key={item.id} {...(activeVersion && { className: "version active" })}>
       <List.Content floated="left">
@@ -80,10 +83,23 @@ export const RecordVersionItemContent = ({ item, activeVersion, doi }) => {
 
         {doi && (
           <a
-            href={`https://doi.org/${doi}`}
+            href={doiLink}
             className={"doi" + (activeVersion ? " text-muted-darken" : " text-muted")}
+            // CDS-minted DOIs resolve back to this site: keep them in the same tab.
+            {...(isExternalDoi && {
+              target: "_blank",
+              rel: "noopener noreferrer",
+              title: i18next.t("Opens in new tab"),
+            })}
           >
             {doi}
+            {isExternalDoi && (
+              <>
+                {" "}
+                <Icon name="external alternate" size="small" aria-hidden="true" />
+                <span className="sr-only">{i18next.t("(opens in new tab)")}</span>
+              </>
+            )}
           </a>
         )}
       </List.Content>

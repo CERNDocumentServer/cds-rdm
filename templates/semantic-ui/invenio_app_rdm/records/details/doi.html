@@ -9,9 +9,21 @@
 {{record_ui["version"]}}
 {%- set conceptid_doi = record_ui["parent"]["pids"].get('doi', {}).get('identifier') %}
 {%- set id_doi = record_ui["pids"].get('doi', {}).get('identifier') %}
+{%- set id_doi_external = record_ui["pids"].get('doi', {}).get('provider') != "datacite" %}
 
 {% if id_doi %}
  {{ show_doi(id_doi, record_ui, subheader="(Cite this version - "+ record_ui["ui"]["version"] + ")") }}
+ {%- if id_doi_external %}
+  <script>
+    /* External DOI cds specific: open the modal's DOI link in a new tab. */
+    (function () {
+      var link = document.querySelector("#doi-modal pre a[href]");
+      if (!link) return;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    })();
+  </script>
+ {%- endif %}
 {% endif %}
 
 {% if conceptid_doi %}
