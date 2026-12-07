@@ -260,15 +260,16 @@ class AdditionalDescriptionsMapper(MapperBase):
         abstracts = src_metadata.get("abstracts", [])
         additional_descriptions = []
 
-        if len(abstracts) > 1:
-            seen_abstracts = [abstracts[0]["value"]]
-            for x in abstracts[1:]:
-                new_abstract = x["value"]
-                if new_abstract not in seen_abstracts:
-                    seen_abstracts.append(new_abstract)
-                    additional_descriptions.append(
-                        {"description": new_abstract, "type": {"id": "abstract"}}
-                    )
+        # All unique abstracts; primary is dropped after transform when
+        # metadata.description is known (see drop_duplicate_primary_abstract).
+        seen_abstracts = set()
+        for abstract in abstracts:
+            value = abstract.get("value")
+            if value and value not in seen_abstracts:
+                seen_abstracts.add(value)
+                additional_descriptions.append(
+                    {"description": value, "type": {"id": "abstract"}}
+                )
 
         # TODO move it to book resource?
         book_series = src_metadata.get("book_series", [])
