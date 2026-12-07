@@ -34,6 +34,7 @@ from cds_rdm.inspire_harvester.transform.mappers.contributors import (
 )
 from cds_rdm.inspire_harvester.transform.mappers.custom_fields import ImprintMapper
 from cds_rdm.inspire_harvester.transform.mappers.files import FilesMapper
+from cds_rdm.inspire_harvester.transform.mappers.funding import FundingMapper
 from cds_rdm.inspire_harvester.transform.mappers.identifiers import (
     DOIMapper,
     IdentifiersMapper,
@@ -269,8 +270,6 @@ def test_transform_funding_funder_and_award():
 
 def test_transform_funding_funder_only():
     """Map funding_info with agency only when no grant number is present."""
-    from cds_rdm.inspire_harvester.transform.mappers.funding import FundingMapper
-
     src_metadata = {"funding_info": [{"agency": "Agence Nationale de la Recherche"}]}
     ctx = MetadataSerializationContext(
         resource_type=ResourceType.OTHER, inspire_id="12345"
@@ -286,11 +285,62 @@ def test_transform_funding_funder_only():
     assert not ctx.errors
 
 
-def test_transform_funding_missing_funder_errors():
-    """Raise curator error when agency cannot be resolved to a funder id."""
+def test_transform_funding_custom_funder_warning():
+    """Add a custom funder by name when agency is not in the vocabulary."""
+
+    src_metadata = {"funding_info": [{"agency": "Funding Agency X "}]}
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = FundingMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    with (
+        patch.object(FundingMapper, "_resolve_funder", return_value=None),
+        patch.object(logger, "warning") as mock_warning,
+    ):
+        result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == [{"funder": {"name": "Funding Agency X"}}]
+    assert not ctx.errors
+    mock_warning.assert_called_once()
+    assert "Funder not found in vocabulary" in mock_warning.call_args[0][0]
+
+
+def test_transform_funding_custom_funder_with_award():
+    """Keep the resolved award next to a custom funder."""
     from cds_rdm.inspire_harvester.transform.mappers.funding import FundingMapper
 
-    src_metadata = {"funding_info": [{"agency": "Unknown Funding Agency XYZ"}]}
+    src_metadata = {
+        "funding_info": [{"agency": "Unknown Agency", "grant_number": "123"}]
+    }
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = FundingMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    with (
+        patch.object(FundingMapper, "_resolve_funder", return_value=None),
+        patch.object(
+            FundingMapper, "_resolve_award", return_value=("award-1", {"id": "award-1"})
+        ),
+        patch.object(logger, "warning"),
+    ):
+        result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == [
+        {"funder": {"name": "Unknown Agency"}, "award": {"id": "award-1"}}
+    ]
+    assert not ctx.errors
+
+
+def test_transform_funding_missing_funder_and_agency_errors():
+    """Raise curator error when there is no funder id nor agency name."""
+
+    src_metadata = {"funding_info": [{"agency": "  "}]}
     ctx = MetadataSerializationContext(
         resource_type=ResourceType.OTHER, inspire_id="12345"
     )
@@ -303,12 +353,11 @@ def test_transform_funding_missing_funder_errors():
 
     assert result is None
     assert len(ctx.errors) == 1
-    assert "Funder not found in vocabulary" in ctx.errors[0]
+    assert "missing resolvable funder id or name" in ctx.errors[0]
 
 
 def test_transform_funding_missing_award_errors():
     """Raise curator error when grant number cannot be resolved to an award id."""
-    from cds_rdm.inspire_harvester.transform.mappers.funding import FundingMapper
 
     src_metadata = {
         "funding_info": [
