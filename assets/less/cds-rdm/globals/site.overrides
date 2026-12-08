@@ -159,3 +159,79 @@
   font-size: 1rem;
 }
 
+
+/* ------------------------------------------------------------------------
+ * Seasonal themes of the top bar, enabled with CDS_SEASONAL_THEME. The
+ * active season is set as a "season-<name>" class on the top bar
+ * (.menu-background), so nothing here applies otherwise.
+ * --------------------------------------------------------------------- */
+
+// Christmas: snowfall and a logo with a Christmas hat in the top bar. The
+// bar is white, so the flakes are drawn in the brand blue.
+
+// Three flake sizes, interleaved S, M, L so that the background-size and
+// background-position lists below (3 values each) repeat over all layers.
+@snowS: fade(@brandColor, 45%) 1px, fade(@brandColor, 0%) 1.6px;
+@snowM: fade(@brandColor, 60%) 1.6px, fade(@brandColor, 0%) 2.2px;
+@snowL: fade(@brandColor, 75%) 2.4px, fade(@brandColor, 0%) 3px;
+@snowTileS: 140px;
+@snowTileM: 220px;
+@snowTileL: 330px;
+
+// Each layer moves one tile sideways and four tiles down per cycle, so the
+// loop is seamless and bigger (nearer) flakes fall faster.
+@keyframes cds-snowfall {
+  to {
+    background-position:
+      @snowTileS (@snowTileS * 4),
+      @snowTileM (@snowTileM * 4),
+      @snowTileL (@snowTileL * 4);
+  }
+}
+
+.ui.container.menu-background.season-christmas {
+  // The hat logo's viewBox has 15 extra units on top, so size it by height
+  // (and drop the vertical padding) to fit the 75px nav while the letters
+  // keep about their normal size.
+  .rdm-logo {
+    width: auto;
+    height: 4.5rem;
+    max-height: none;
+    padding: 0 1em 0 0;
+  }
+
+  // Snow, kept behind the menu (.menu-background is a stacking context).
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 10% 20%, @snowS),
+      radial-gradient(circle at 25% 15%, @snowM),
+      radial-gradient(circle at 35% 40%, @snowL),
+      radial-gradient(circle at 45% 70%, @snowS),
+      radial-gradient(circle at 60% 50%, @snowM),
+      radial-gradient(circle at 80% 10%, @snowL),
+      radial-gradient(circle at 75% 35%, @snowS),
+      radial-gradient(circle at 15% 80%, @snowM),
+      radial-gradient(circle at 5% 60%, @snowL),
+      radial-gradient(circle at 90% 85%, @snowS),
+      radial-gradient(circle at 85% 65%, @snowM),
+      radial-gradient(circle at 55% 90%, @snowL);
+    background-size:
+      @snowTileS @snowTileS,
+      @snowTileM @snowTileM,
+      @snowTileL @snowTileL;
+    background-position: 0 0, 0 0, 0 0;
+    animation: cds-snowfall 30s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}

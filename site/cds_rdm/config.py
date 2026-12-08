@@ -75,6 +75,12 @@ CLC_SYNC_ALLOWED_RESOURCE_TYPES = [
 CLC_URL_SYNC = "CHANGE_ME"
 """URL for the CLC endpoint."""
 
+CDS_SEASONAL_THEME = None
+"""Seasonal theme of the top bar, or ``None`` for the default look.
+
+Supported values: ``"christmas"`` (snow animation and hat logo in the top bar).
+"""
+
 CDS_ILS_IMPORTER_API_KEY = "CHANGE_ME"
 """API key for the CLC importer. This is a placeholder and should be replaced with a real key."""
 
