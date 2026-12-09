@@ -8960,3 +8960,38 @@
     en: RE49
   description:
     en: 'STAR'
+- id: E33
+  title:
+    en: E33
+  description:
+    en: 'Experiment in a K- beam using the pulsed magnet'
+- id: E34
+  title:
+    en: E34
+  description:
+    en: 'Experiment in a K- and antiproton beams'
+- id: E35
+  title:
+    en: E35
+  description:
+    en: 'Experiment to look for \Xi- captures in emulsions, using a K- or antiproton beam of energy above 2 GeV/c to produce \Xi- particles'
+- id: E36
+  title:
+    en: E36
+  description:
+    en: 'Emulsion experiment with high-energy (3 GeV/c) antiprotons'
+- id: E37
+  title:
+    en: E37
+  description:
+    en: 'Request for the exposure of an emulsion stack to 3-4 GeV/c antiproton beam from CERN PS in 1962'
+- id: E38
+  title:
+    en: E38
+  description:
+    en: 'Emulsion experiments requiring mass-separated K and antiproton beams. Production of pairs of pions by K-mesons. Small-angle scattering of K-mesons and antiprotons'
+- id: K5
+  title:
+    en: K5
+  description:
+    en: 'Stopped K+ run in CERN HLC 100. Collaboration: UC London - Berkeley-Wisconsin'
