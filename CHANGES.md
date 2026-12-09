@@ -1,5 +1,9 @@
 # Changes
 
+Version 2.6.2 (released 2026-12-09, maint)
+
+- feat(theme): add seasonal theme
+
 Version 2.6.1 (released 2026-12-01)
 
 - chore(setup): bump invenio-jobs
