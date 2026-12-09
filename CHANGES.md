@@ -1,5 +1,9 @@
 # Changes
 
+Version 2.6.3 (released 2026-12-09)
+
+- add(experiments): RE49
+
 Version 2.6.2 (released 2026-12-09)
 
 - feat(theme): add seasonal theme
