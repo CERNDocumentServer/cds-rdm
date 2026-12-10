@@ -1264,7 +1264,7 @@ def test_transform_additional_descriptions(running_app):
 
 
 def test_transform_additional_descriptions_public_notes(running_app):
-    """Test public_notes map to additional_descriptions as technical-info."""
+    """Test public_notes map to additional_descriptions as notes."""
     src_metadata = {
         "public_notes": [
             {
@@ -1285,7 +1285,7 @@ def test_transform_additional_descriptions_public_notes(running_app):
     assert result == [
         {
             "description": "7 pages, 2 figures, proceedings for ACAT24",
-            "type": {"id": "technical-info"},
+            "type": {"id": "notes"},
         }
     ]
 
