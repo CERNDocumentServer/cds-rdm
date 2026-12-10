@@ -18,6 +18,22 @@ from cds_rdm.inspire_harvester.transform.splitter import InspireVersionSplitter
 from cds_rdm.inspire_harvester.utils import assert_unique_ids, deep_merge_all
 
 
+def drop_duplicate_primary_abstract(record):
+    """Remove metadata.description from additional_descriptions abstracts."""
+    metadata = record.get("metadata") or {}
+    primary = metadata.get("description")
+    additional = metadata.get("additional_descriptions")
+    if not primary or not additional:
+        return record
+    metadata["additional_descriptions"] = [
+        item
+        for item in additional
+        if (item.get("type") or {}).get("id") != "abstract"
+        or item.get("description") != primary
+    ]
+    return record
+
+
 class RDMEntry:
     """Building of CDS-RDM entry record."""
 
@@ -85,6 +101,7 @@ class RDMEntry:
             f"[inspire_id={inspire_id}] Starting record metadata transformation"
         )
         record = self._record()
+        drop_duplicate_primary_abstract(record)
         current_app.logger.debug(
             f"[inspire_id={inspire_id}] Record metadata transformation completed"
         )
@@ -106,6 +123,8 @@ class RDMEntry:
         )
 
         versions = self._versions()
+        for version in versions:
+            drop_duplicate_primary_abstract(version)
         return rdm_record, versions, self.cds_id, self.errors
 
 

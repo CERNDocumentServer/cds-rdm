@@ -42,7 +42,10 @@ from cds_rdm.inspire_harvester.transform.mappers.identifiers import (
 )
 from cds_rdm.inspire_harvester.transform.resource_types import ResourceType
 from cds_rdm.inspire_harvester.transform.splitter import InspireVersionSplitter
-from cds_rdm.inspire_harvester.transform.transform_entry import Inspire2RDM
+from cds_rdm.inspire_harvester.transform.transform_entry import (
+    Inspire2RDM,
+    drop_duplicate_primary_abstract,
+)
 
 
 @patch("cds_rdm.inspire_harvester.transform.mappers.identifiers.normalize_isbn")
@@ -1251,7 +1254,11 @@ def test_transform_additional_descriptions(running_app):
 
     result = mapper.map_value(src_record, ctx, logger)
 
-    assert len(result) == 3
+    assert len(result) == 4
+    assert {
+        "description": "Main abstract",
+        "type": {"id": "abstract"},
+    } in result
     assert {
         "description": "Additional abstract",
         "type": {"id": "abstract"},
@@ -1261,6 +1268,25 @@ def test_transform_additional_descriptions(running_app):
         "type": {"id": "series-information"},
     } in result
     assert {"description": "Vol. 1", "type": {"id": "series-information"}} in result
+
+
+def test_drop_duplicate_primary_abstract(running_app):
+    """After transform, primary description is not also in additional abstracts."""
+    record = {
+        "metadata": {
+            "description": "arXiv abstract",
+            "additional_descriptions": [
+                {"description": "Publisher abstract", "type": {"id": "abstract"}},
+                {"description": "arXiv abstract", "type": {"id": "abstract"}},
+                {"description": "Series Title", "type": {"id": "series-information"}},
+            ],
+        }
+    }
+    drop_duplicate_primary_abstract(record)
+    assert record["metadata"]["additional_descriptions"] == [
+        {"description": "Publisher abstract", "type": {"id": "abstract"}},
+        {"description": "Series Title", "type": {"id": "series-information"}},
+    ]
 
 
 def test_transform_additional_descriptions_public_notes(running_app):
