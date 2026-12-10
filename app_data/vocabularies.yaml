@@ -49,3 +49,6 @@ communitytypes:
   pid-type: comtyp
   data-file: vocabularies/community_types.yaml
 
+descriptiontypes:
+  pid-type: dty
+  data-file: vocabularies/description_types.yaml

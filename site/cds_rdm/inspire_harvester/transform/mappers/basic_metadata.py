@@ -288,7 +288,7 @@ class AdditionalDescriptionsMapper(MapperBase):
             value = note.get("value")
             if value:
                 additional_descriptions.append(
-                    {"description": value, "type": {"id": "technical-info"}}
+                    {"description": value, "type": {"id": "notes"}}
                 )
 
         return additional_descriptions
