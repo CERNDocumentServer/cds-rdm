@@ -45,6 +45,9 @@ UPDATE_STRATEGY_CONFIG = {
     "custom_fields.cern:accelerators": ListOfDictAppendUniqueUpdate(key_field="id"),
     "custom_fields.cern:experiments": ListOfDictAppendUniqueUpdate(key_field="id"),
     "custom_fields.meeting:meeting": ListOfDictAppendUniqueUpdate(key_field="title"),
+    "custom_fields.journal:journal": PreferCurrentMergeDictUpdate(
+        keep_incoming_keys=["title", "volume", "issue", "pages"]
+    ),
     # "custom_fields.cern:beams": IgnoreFieldUpdate(),
 }
 
