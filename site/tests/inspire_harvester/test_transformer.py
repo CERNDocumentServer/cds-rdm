@@ -1233,6 +1233,67 @@ def test_transform_languages_invalid(mock_pycountry, running_app):
     assert len(ctx.errors) == 1
 
 
+def test_transform_subjects_dedupes_case_insensitive(running_app):
+    """Duplicate keywords (any case) collapse to the first spelling."""
+    src_metadata = {
+        "keywords": [
+            {"value": "CMS"},
+            {"value": "cms"},
+            {"value": " CMS "},
+            {"value": "physics"},
+        ]
+    }
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = SubjectsMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == [{"subject": "CMS"}, {"subject": "physics"}]
+
+
+@patch("cds_rdm.inspire_harvester.transform.mappers.basic_metadata.pycountry")
+def test_transform_languages(mock_pycountry, running_app):
+    """Test LanguagesMapper."""
+    mock_lang = Mock()
+    mock_lang.alpha_3 = "eng"
+    mock_pycountry.languages.get.return_value = mock_lang
+
+    src_metadata = {"languages": ["en"]}
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = LanguagesMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == [{"id": "eng"}]
+
+
+@patch("cds_rdm.inspire_harvester.transform.mappers.basic_metadata.pycountry")
+def test_transform_languages_invalid(mock_pycountry, running_app):
+    """Test LanguagesMapper with invalid language."""
+    mock_pycountry.languages.get.return_value = None
+
+    src_metadata = {"languages": ["invalid"]}
+    ctx = MetadataSerializationContext(
+        resource_type=ResourceType.OTHER, inspire_id="12345"
+    )
+    logger = Logger(inspire_id="12345")
+    mapper = LanguagesMapper()
+    src_record = {"metadata": src_metadata, "created": "2023-01-01"}
+
+    result = mapper.map_value(src_record, ctx, logger)
+
+    assert result == []
+    assert len(ctx.errors) == 1
+
+
 def test_transform_additional_descriptions(running_app):
     """Test AdditionalDescriptionsMapper."""
     src_metadata = {
