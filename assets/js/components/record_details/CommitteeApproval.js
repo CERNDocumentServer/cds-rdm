@@ -131,6 +131,8 @@ export class CommitteeApprovalManageSection extends Component {
     // eligibility (only versions >= the approved version may create a public record).
     const canCreatePublic = canCreatePublicFlag && !publicRecordId;
 
+    // Request id/links are only present when the current user can read the request
+    // (see get_committee_approval_state). Record owners get status, not a link.
     const requestLink =
       openRequest?.links?.self_html ||
       (openRequest?.id ? `/requests/${openRequest.id}` : null);
@@ -146,9 +148,50 @@ export class CommitteeApprovalManageSection extends Component {
     const step2Disabled = !isPending && !step2Completed;
 
     // Step 3 — Create final public version
-    const step3Completed = step2Completed && !canCreatePublic;
-    const step3Active = step2Completed && canCreatePublic;
-    const step3Disabled = !step2Completed;
+    // Completed only when a public record actually exists. Do not treat
+    // !canCreatePublic as completed (record owners cannot create public).
+    const hasPublicRecord = !!(
+      publicRecordId || committeeApprovalField?.approved_public_version
+    );
+    const step3Completed = hasPublicRecord;
+    // Owners keep step 3 highlighted while waiting for a manager to publish.
+    // Managers only get active when they can actually create the public record.
+    const step3Active =
+      step2Completed && !step3Completed && (canCreatePublic || !canSubmit);
+    const step3Disabled =
+      !step2Completed || (canSubmit && !canCreatePublic && !hasPublicRecord);
+
+    // Manager copy matches the original EP community-manager wording.
+    // Owners (no canSubmit) get passive descriptions instead of action copy.
+    // Declined copy is rendered inline so the View link can sit next to it.
+    let step1Description = null;
+    if (!isDeclined) {
+      if (step1Completed) {
+        step1Description = i18next.t("Request submitted.");
+      } else if (canSubmit) {
+        step1Description = i18next.t(
+          "Submit the document for {{committeeName}} review.",
+          { committeeName }
+        );
+      } else {
+        step1Description = i18next.t(
+          "A community manager will submit this document for {{committeeName}} review.",
+          { committeeName }
+        );
+      }
+    }
+
+    const step2Description = step2Active
+      ? i18next.t("Waiting for {{committeeName}} approval.", { committeeName })
+      : i18next.t("The {{committeeName}} will review the submission.", {
+          committeeName,
+        });
+
+    const step3WaitingDescription = canSubmit
+      ? i18next.t("Publish the approved record publicly on CDS.")
+      : i18next.t(
+          "Waiting for a community manager to publish the approved record publicly on CDS."
+        );
 
     return (
       <Grid.Column className="pb-20 pt-0">
@@ -181,12 +224,8 @@ export class CommitteeApprovalManageSection extends Component {
                           </>
                         )}
                       </>
-                    ) : step1Completed ? (
-                      i18next.t("Request submitted.")
                     ) : (
-                      i18next.t("Submit the document for {{committeeName}} review.", {
-                        committeeName,
-                      })
+                      step1Description
                     )}
                   </Step.Description>
                 </div>
@@ -242,9 +281,7 @@ export class CommitteeApprovalManageSection extends Component {
                         })
                       )
                     ) : (
-                      i18next.t("The {{committeeName}} will review the submission.", {
-                        committeeName,
-                      })
+                      step2Description
                     )}
                   </Step.Description>
                 </div>
@@ -293,11 +330,11 @@ export class CommitteeApprovalManageSection extends Component {
                         i18next.t("Public record created.")
                       )
                     ) : (
-                      i18next.t("Publish the approved record publicly on CDS.")
+                      step3WaitingDescription
                     )}
                   </Step.Description>
                 </div>
-                {step3Active && (
+                {step3Active && canCreatePublic && (
                   <Button
                     primary
                     size="mini"
@@ -308,7 +345,7 @@ export class CommitteeApprovalManageSection extends Component {
                 )}
               </div>
             </Step.Content>
-            {step3Active && (
+            {step3Active && canCreatePublic && (
               <CreatePublicRecordModal
                 open={createPublicModalOpen}
                 record={record}

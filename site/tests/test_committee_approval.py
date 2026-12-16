@@ -52,6 +52,7 @@ from cds_rdm.requests.committee_approval import (
     APPRN_PID_TYPE,
     CommitteeApprovalAcceptAction,
 )
+from cds_rdm.requests.committee_approval_state import _build_status_only
 from cds_rdm.schemes import is_approval_report_number
 
 from .conftest import _publish_record_in_community
@@ -147,6 +148,49 @@ def community_manager(UserFixture, committee_enrolled_community, app, db):
 # ---------------------------------------------------------------------------
 # GroupEmailRecipientGenerator (pure unit)
 # ---------------------------------------------------------------------------
+
+
+def test_build_status_only_branches():
+    """status_only copy matches pending/accepted/published/declined priority."""
+    from invenio_app.factory import create_app
+
+    # Plain app context (gettext); avoids search-index setup from the app fixture.
+    flask_app = create_app()
+    with flask_app.app_context():
+        assert _build_status_only(None, None, {}, "EP Board") is None
+        assert _build_status_only({"status": "cancelled"}, [], {}, "EP Board") is None
+
+        published = _build_status_only(
+            {"status": "accepted"},
+            ["CERN-EP-2026-001"],
+            {"approved_public_version": "abc-123"},
+            "EP Board",
+        )
+        assert published == {
+            "public_recid": "abc-123",
+            "link_text": "View published record",
+        }
+
+        accepted = _build_status_only(
+            {"status": "submitted"}, ["CERN-EP-2026-001", "X"], {}, "EP Board"
+        )
+        assert accepted == {
+            "text": "Accepted",
+            "icon": "check",
+            "description": "CERN-EP-2026-001, X",
+        }
+
+        submitted = _build_status_only(
+            {"status": "submitted"}, [], {}, "EP Board"
+        )
+        assert submitted["text"] == "Waiting for EP Board approval"
+        assert "awaiting committee review" in submitted["info"]
+        assert "icon" not in submitted
+
+        declined = _build_status_only({"status": "declined"}, [], {}, "EP Board")
+        assert declined["text"] == "Declined"
+        assert "submit again" in declined["info"]
+        assert "icon" not in declined
 
 
 def test_group_email_recipient_generator_adds_cern_email():
