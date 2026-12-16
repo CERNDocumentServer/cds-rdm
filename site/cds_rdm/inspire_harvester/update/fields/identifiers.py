@@ -236,12 +236,18 @@ class RelatedIdentifiersUpdate(FieldUpdateBase):
         updated_list = copy.deepcopy(cur_list)
         conflicts: List[UpdateConflict] = []
         audit: List[str] = []
+        identifier_pairs = {
+            (item.get("scheme"), item.get("identifier"))
+            for item in (get_path(current, "metadata.identifiers") or [])
+            if isinstance(item, dict)
+            and item.get("scheme")
+            and item.get("identifier")
+        }
 
         # Index current by (scheme, identifier) -> index in list
         # If duplicates exist, we keep the first index and still handle pairs by membership.
         cur_index = {}
         cur_pairs = set()
-
         for idx, item in enumerate(cur_list):
             if not isinstance(item, dict):
                 conflicts.append(
@@ -302,6 +308,11 @@ class RelatedIdentifiersUpdate(FieldUpdateBase):
                 idx = cur_index[pair]
                 updated_list[idx] = self._deep_fill_missing(updated_list[idx], inc_item)
                 audit.append(f"{path}: enriched existing related_identifier {pair}")
+            elif pair in identifier_pairs:
+                # e.g. migrated report number already in metadata.identifiers
+                audit.append(
+                    f"{path}: skipped related_identifier already in identifiers {pair}"
+                )
             else:
                 updated_list.append(copy.deepcopy(inc_item))
                 cur_pairs.add(pair)
