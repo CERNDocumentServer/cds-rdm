@@ -1,5 +1,9 @@
 # Changes
 
+Version 2.6.4 (released 2026-12-16)
+
+- add(theme): seasonal footer
+
 Version 2.6.3 (released 2026-12-09)
 
 - add(experiments): RE49
