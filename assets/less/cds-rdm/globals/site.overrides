@@ -235,3 +235,290 @@
     }
   }
 }
+
+// ---- Christmas: snow falling over the footer and piling up at its bottom ----
+
+@flakeRim: fade(@brandColor, 35%);
+@flakeS: #fff 0.8px, @flakeRim 1.4px, fade(@flakeRim, 0%) 2px;
+@flakeM: #fff 1.4px, @flakeRim 2px, fade(@flakeRim, 0%) 2.8px;
+@flakeL: #fff 2.2px, @flakeRim 3px, fade(@flakeRim, 0%) 3.8px;
+
+// The pile rises from the bottom edge, so it grows upwards.
+// Over a 10 minute cycle: the pile reaches its normal height after ~45s (7.5%),
+// then keeps creeping up, and if the visitor stays long enough it ends up
+// piling well past the top of the footer (the footer does not clip it).
+@keyframes cds-snowpile {
+  0% {
+    transform: scaleY(0);
+    animation-timing-function: ease-out;
+  }
+  7.5% {
+    transform: scaleY(1);
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: scaleY(2.4);
+  }
+  100% {
+    transform: scaleY(6);
+  }
+}
+
+body:has(.menu-background.season-christmas) #rdm-footer-element {
+  position: relative;
+  flex-shrink: 0; // never let the flex layout squash the footer
+
+  // Falling flakes, confined to the footer box.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 10% 20%, @flakeS),
+      radial-gradient(circle at 25% 15%, @flakeM),
+      radial-gradient(circle at 35% 40%, @flakeL),
+      radial-gradient(circle at 45% 70%, @flakeS),
+      radial-gradient(circle at 60% 50%, @flakeM),
+      radial-gradient(circle at 80% 10%, @flakeL),
+      radial-gradient(circle at 75% 35%, @flakeS),
+      radial-gradient(circle at 15% 80%, @flakeM),
+      radial-gradient(circle at 5% 60%, @flakeL);
+    background-size:
+      @snowTileS @snowTileS,
+      @snowTileM @snowTileM,
+      @snowTileL @snowTileL;
+    animation: cds-snowfall 30s linear infinite; // same tile loop as the header
+  }
+
+  // The star: a tiny, thin four-ray glint with a soft halo, hidden except
+  // during its cycle. Built from gradients (no clip-path) so the glow is kept.
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    left: 12%;
+    top: 18%;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle, #fff 0, #fff 0.8px, fade(#fff4d2, 35%) 2px, fade(#fff4d2, 0%) 7px) 50% 50% / 100% 100% no-repeat,
+      linear-gradient(90deg, fade(#fff4d2, 0%), fade(#fff4d2, 80%) 50%, fade(#fff4d2, 0%)) 50% 50% / 100% 1px no-repeat,
+      linear-gradient(0deg, fade(#fff4d2, 0%), fade(#fff4d2, 80%) 50%, fade(#fff4d2, 0%)) 50% 50% / 1px 100% no-repeat;
+    animation: cds-star 64s linear infinite;
+  }
+}
+
+// A star that blinks briefly at a few spots over the footer. It never moves or
+// changes size while visible; it only fades on and off. The long cycle with
+// uneven gaps makes it feel random (CSS has no real random). Between blinks
+// it is invisible, which is when it hops to its next spot.
+@keyframes cds-star {
+  0%, 100% {
+    opacity: 0;
+  }
+  7% {
+    left: 12%;
+    top: 18%;
+    opacity: 0;
+  }
+  8% {
+    left: 12%;
+    top: 18%;
+    opacity: 0;
+  }
+  8.4% {
+    opacity: 0.8;
+  }
+  8.8% {
+    opacity: 0.1;
+  }
+  9.2% {
+    opacity: 0.8;
+  }
+  9.8% {
+    left: 12%;
+    top: 18%;
+    opacity: 0;
+  }
+  30% {
+    left: 83%;
+    top: 30%;
+    opacity: 0;
+  }
+  31% {
+    left: 83%;
+    top: 30%;
+    opacity: 0;
+  }
+  31.4% {
+    opacity: 0.8;
+  }
+  31.8% {
+    opacity: 0.1;
+  }
+  32.2% {
+    opacity: 0.8;
+  }
+  32.8% {
+    left: 83%;
+    top: 30%;
+    opacity: 0;
+  }
+  53% {
+    left: 46%;
+    top: 14%;
+    opacity: 0;
+  }
+  54% {
+    left: 46%;
+    top: 14%;
+    opacity: 0;
+  }
+  54.4% {
+    opacity: 0.8;
+  }
+  54.8% {
+    opacity: 0.1;
+  }
+  55.2% {
+    opacity: 0.8;
+  }
+  55.8% {
+    left: 46%;
+    top: 14%;
+    opacity: 0;
+  }
+  76% {
+    left: 66%;
+    top: 42%;
+    opacity: 0;
+  }
+  77% {
+    left: 66%;
+    top: 42%;
+    opacity: 0;
+  }
+  77.4% {
+    opacity: 0.8;
+  }
+  77.8% {
+    opacity: 0.1;
+  }
+  78.2% {
+    opacity: 0.8;
+  }
+  78.8% {
+    left: 66%;
+    top: 42%;
+    opacity: 0;
+  }
+}
+
+// Northern lights over the upper footer. Very rare: one ~50s appearance per
+// 10 minute cycle, about 7 minutes after page load, so most visitors never see
+// them. They fade in, shimmer, then fade out.
+@keyframes cds-aurora-visible {
+  0%, 70%, 100% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.65;
+  }
+  73.5% {
+    opacity: 0.4;
+  }
+  75% {
+    opacity: 0.75;
+  }
+  76.5% {
+    opacity: 0.5;
+  }
+  78% {
+    opacity: 0;
+  }
+}
+
+// The curtains drift sideways and the colours slide through each other.
+@keyframes cds-aurora-wave {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 320px 0, -240px 0;
+  }
+}
+
+body:has(.menu-background.season-christmas) #rdm-footer-element .footer-top {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0; // above the footer text, below the falling flakes
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: screen;
+    clip-path: inset(0);
+    filter: blur(7px);
+    background-image:
+      // vertical rays (the "curtain" folds)
+      repeating-linear-gradient(
+        96deg,
+        fade(#7dffc4, 0%) 0,
+        fade(#7dffc4, 28%) 38px,
+        fade(#7dffc4, 0%) 95px,
+        fade(#7dffc4, 0%) 140px
+      ),
+      // colour sweep: green -> teal -> violet -> pink
+      linear-gradient(
+        90deg,
+        fade(#2bff9a, 0%) 0%,
+        fade(#2bff9a, 60%) 20%,
+        fade(#2fd6c8, 55%) 42%,
+        fade(#8a5bff, 55%) 68%,
+        fade(#ff5bd6, 0%) 100%
+      );
+    background-size: 280px 100%, 170% 100%;
+    background-repeat: repeat-x;
+    // fade out towards the top and bottom so the glow has no hard edges
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 35%, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 35%, #000 55%, transparent 100%);
+    animation:
+      cds-aurora-visible 600s ease-in-out infinite,
+      cds-aurora-wave 26s ease-in-out infinite alternate;
+  }
+}
+
+// One irregular pile resting on the top edge of the lower (dark) footer strip.
+// A single stretched SVG (no repeating tile), so the outline never repeats.
+body:has(.menu-background.season-christmas) #rdm-footer-element .sub-footer {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 40px;
+    pointer-events: none;
+    transform-origin: bottom;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 40' preserveAspectRatio='none'%3E%3Cpath fill='%23dfe7f1' d='M-20 40 L-20 24.8 Q-3 17.8 15 19.6 Q30 18.2 45 21.4 Q69 18.9 93 29.1 Q122 26.2 151 29.4 Q178 27.5 204 28.9 Q220 21.2 235 23.2 Q275 23.0 314 28.0 Q334 17.9 354 20.0 Q397 18.0 440 20.8 Q466 11.4 491 14.4 Q505 11.9 519 16.3 Q541 15.4 563 27.7 Q579 23.9 596 25.1 Q635 23.1 674 27.1 Q705 19.7 736 19.8 Q761 18.4 786 21.2 Q800 20.7 815 29.0 Q834 18.8 853 19.1 Q879 18.9 906 25.0 Q937 20.4 969 22.7 Q991 16.9 1013 17.3 Q1049 16.5 1084 26.1 Q1115 20.4 1146 21.6 Q1187 15.7 1228 18.3 Q1250 14.1 1272 14.3 Q1288 13.0 1304 23.3 Q1342 21.7 1379 27.6 Q1407 24.9 1435 29.4 Q1470 15.3 1504 17.8 Q1535 13.4 1566 16.0 Q1589 15.2 1611 18.9 L1620 40 Z'/%3E%3Cpath fill='%23fff' d='M-20 40 L-20 26.9 Q15 16.2 49 16.5 Q112 14.0 175 32.7 Q201 27.9 227 30.9 Q255 23.9 284 25.3 Q329 23.9 375 30.2 Q393 26.5 410 26.8 Q445 23.2 480 23.5 Q543 19.8 606 20.8 Q648 20.0 690 22.4 Q740 19.9 789 34.8 Q849 18.4 910 18.8 Q969 18.4 1028 18.4 Q1064 15.6 1100 27.2 Q1122 20.5 1145 22.0 Q1165 21.6 1186 34.5 Q1213 30.8 1241 32.4 Q1274 32.3 1308 34.8 Q1325 31.1 1343 32.7 Q1365 25.1 1388 28.0 Q1406 14.2 1425 16.8 Q1472 14.7 1518 32.7 Q1548 27.6 1577 28.4 L1620 40 Z'/%3E%3C/svg%3E") 0 100% / 100% 100% no-repeat;
+    animation: cds-snowpile 600s linear both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.menu-background.season-christmas) #rdm-footer-element::before,
+  body:has(.menu-background.season-christmas) #rdm-footer-element::after,
+  body:has(.menu-background.season-christmas) #rdm-footer-element .footer-top::after,
+  body:has(.menu-background.season-christmas) #rdm-footer-element .sub-footer::before {
+    animation: none;
+  }
+}
