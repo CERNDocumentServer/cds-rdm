@@ -65,14 +65,43 @@ class FileSynchronizer:
                 ).hexdigest()
                 file_data["checksum"] = f"md5:{digest}"
 
+    @staticmethod
+    def _existing_files_for_diff(record):
+        """Return existing file entries with raw metadata for checksum diffing.
+
+        ``record.to_dict()`` dumps file metadata through RDM's MetadataSchema,
+        which drops ``source_url``. Read the FileRecord manager instead so
+        harvester-managed files stay detectable.
+
+        Each value is ``{"checksum": ..., "metadata": ...}`` (what
+        ``compute_diff`` needs for add/delete and the source_url check).
+        """
+        entries = record._record.files.entries
+        result = {}
+        for key, file_record in entries.items():
+            result[key] = {
+                "checksum": file_record.file.checksum,
+                "metadata": dict(file_record.metadata or {}),
+            }
+        return result
+
     def compute_diff(self, existing_files, new_files) -> FileChecksumsDiff:
         """Return the set difference between existing and new file checksums."""
         existing_checksums = [value["checksum"] for value in existing_files.values()]
         new_checksums = [value["checksum"] for value in new_files.values()]
+        new_checksums_set = set(new_checksums)
+        # Keep CDS supplemental files: only delete harvester uploads
+        # (FilesMapper / _upload_file store metadata.source_url).
+        to_delete = {
+            value["checksum"]
+            for value in existing_files.values()
+            if value["checksum"] not in new_checksums_set
+            and (value.get("metadata") or {}).get("source_url")
+        }
 
         return FileChecksumsDiff(
             to_add=list(set(new_checksums) - set(existing_checksums)),
-            to_delete=list(set(existing_checksums) - set(new_checksums)),
+            to_delete=list(to_delete),
             existing=list(set(existing_checksums)),
         )
 
@@ -127,8 +156,7 @@ class FileSynchronizer:
         """Check if files should be updated."""
         if not record:
             return True
-        record_dict = record.to_dict()
-        existing_files = record_dict["files"]["entries"]
+        existing_files = self._existing_files_for_diff(record)
         new_files = incoming_record["files"].get("entries", {})
         logger.info(
             f"Existing files count: {len(existing_files)},"
@@ -154,8 +182,7 @@ class FileSynchronizer:
                 and import_files
                 and record.data.get("files", {}).get("enabled", False)
             )
-            record_dict = record.to_dict()
-            existing_files = record_dict["files"]["entries"]
+            existing_files = self._existing_files_for_diff(record)
         if should_import_files:
             current_rdm_records_service.import_files(self.identity, draft.id)
             logger.debug(
@@ -233,9 +260,15 @@ class FileSynchronizer:
                 # this can happen when we get the file directly from arxiv.
                 # unfortunately, arxiv does not expose checksums
                 del file_data["checksum"]
+            # Keep source_url in metadata (RDM drops the top-level field).
             file_data_to_init = {
                 k: v for k, v in file_data.items() if k != "source_url"
             }
+            source_url = file_data.get("source_url")
+            if source_url:
+                metadata = dict(file_data_to_init.get("metadata") or {})
+                metadata.setdefault("source_url", source_url)
+                file_data_to_init["metadata"] = metadata
             logger.debug(f"Filename: '{file_data['key']}' initializing.")
             service.draft_files.init_files(
                 self.identity, draft.id, [file_data_to_init]

@@ -119,10 +119,9 @@ def test_update_no_CDS_DOI_multiple_doc_types(
         "identifier": "2765541",
         "scheme": "cds",
     } in record.data["metadata"]["identifiers"]
-    # check files replaced
-    # when we manage non-CDS record - we trust INSPIRE as a source of truth
-    # therefore files will be synced 1:1 with INSPIRE
+    # INSPIRE file is added; pre-existing CDS supplemental ("test") is kept
     assert "PhysRevD.104.L111102.pdf" in record._record.files.entries
-    assert len(record._record.files.entries.items()) == 1
+    assert "test" in record._record.files.entries
+    assert len(record._record.files.entries.items()) == 2
 
 

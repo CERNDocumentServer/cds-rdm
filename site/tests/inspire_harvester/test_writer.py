@@ -60,6 +60,30 @@ def test_checksumless_file_is_unchanged_when_content_matches():
     assert incoming_record["files"]["entries"]["paper.pdf"]["checksum"] == checksum
 
 
+def test_compute_diff_keeps_supplemental_deletes_harvester():
+    """Only files with metadata.source_url are deleted when missing from INSPIRE."""
+    existing = {
+        "old.pdf": {
+            "checksum": "md5:old",
+            "metadata": {"source_url": "https://inspirehep.net/files/old"},
+        },
+        "keep.pdf": {
+            "checksum": "md5:keep",
+            "metadata": {"source_url": "https://inspirehep.net/files/keep"},
+        },
+        "supplemental.pdf": {"checksum": "md5:cds-only"},
+    }
+    incoming = {
+        "keep.pdf": {"checksum": "md5:keep"},
+        "new.pdf": {"checksum": "md5:new"},
+    }
+
+    diff = FileSynchronizer().compute_diff(existing, incoming)
+
+    assert set(diff.to_add) == {"md5:new"}
+    assert set(diff.to_delete) == {"md5:old"}
+
+
 @pytest.fixture()
 def transformed_record_1_file(scope="function"):
     """Transformed via InspireJsonTransformer record with 1 file."""
