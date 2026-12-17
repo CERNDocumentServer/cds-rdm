@@ -12,6 +12,9 @@ from datetime import date
 
 import requests
 
+from cds_rdm.inspire_harvester.transform.mappers.config import (
+    INSPIRE_CORRECTION_MATERIALS,
+)
 from cds_rdm.inspire_harvester.transform.mappers.mapper import MapperBase
 from cds_rdm.inspire_harvester.utils import get_vocabulary_exact
 
@@ -176,3 +179,47 @@ class ConferenceMapper(MapperBase):
             if meeting:
                 meetings.append(meeting)
         return meetings or None
+
+
+@dataclass(frozen=True)
+class JournalMapper(MapperBase):
+    """Mapper for journal publication info (``journal:journal``)."""
+
+    id = "custom_fields.journal:journal"
+
+    def map_value(self, src_record, ctx, logger):
+        """Map journal fields from INSPIRE ``publication_info``."""
+        src_metadata = src_record.get("metadata", {})
+        candidates = []
+        for pub_info in src_metadata.get("publication_info", []):
+            material = (pub_info.get("material") or "").lower()
+            if material in INSPIRE_CORRECTION_MATERIALS:
+                continue
+            if not pub_info.get("journal_title"):
+                continue
+            candidates.append(pub_info)
+
+        if not candidates:
+            return None
+
+        # Prefer the publication entry when present; otherwise first with a title.
+        pub_info = next(
+            (
+                item
+                for item in candidates
+                if (item.get("material") or "").lower() in ("", "publication")
+            ),
+            candidates[0],
+        )
+
+        out = {"title": pub_info["journal_title"]}
+        for key, source in (("volume", "journal_volume"), ("issue", "journal_issue")):
+            if pub_info.get(source):
+                out[key] = str(pub_info[source])
+
+        start, end = pub_info.get("page_start"), pub_info.get("page_end")
+        pages = f"{start}-{end}" if start and end else start or pub_info.get("artid")
+        if pages:
+            out["pages"] = str(pages)
+
+        return out
