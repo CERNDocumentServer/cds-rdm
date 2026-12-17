@@ -1,5 +1,9 @@
 # Changes
 
+Version 2.6.5 (released 2026-12-17)
+
+- fix(celery): skip TCP_DEFER_ACCEPT in amqp opts
+
 Version 2.6.4 (released 2026-12-16)
 
 - add(theme): seasonal footer
