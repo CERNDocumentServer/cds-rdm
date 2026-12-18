@@ -7,6 +7,7 @@
 
 """Default field update strategy configuration for the INSPIRE harvester."""
 
+from cds_rdm.inspire_harvester.transform.mappers.basic_metadata import subject_item_key
 from cds_rdm.inspire_harvester.update.fields.base import (
     ListOfDictAppendUniqueUpdate,
     OverwriteFieldUpdate,
@@ -33,7 +34,9 @@ UPDATE_STRATEGY_CONFIG = {
     "metadata.identifiers": IdentifiersFieldUpdate(),
     "metadata.related_identifiers": RelatedIdentifiersUpdate(),
     "metadata.publication_date": ThesisPublicationDateUpdate(),
-    "metadata.subjects": ListOfDictAppendUniqueUpdate(key_field="subject"),
+    "metadata.subjects": ListOfDictAppendUniqueUpdate(
+        key_field="subject", key_func=subject_item_key
+    ),
     "metadata.languages": ListOfDictAppendUniqueUpdate(key_field="id"),
     "metadata.description": OverwriteFieldUpdate(),
     "metadata.additional_descriptions": ListOfDictAppendUniqueUpdate(
