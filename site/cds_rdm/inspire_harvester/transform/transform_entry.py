@@ -11,11 +11,11 @@ from copy import deepcopy
 from flask import current_app
 
 from cds_rdm.inspire_harvester.logger import Logger
+from cds_rdm.inspire_harvester.transform.composer import RecordComposer
 from cds_rdm.inspire_harvester.transform.config import mapper_policy
 from cds_rdm.inspire_harvester.transform.context import MetadataSerializationContext
 from cds_rdm.inspire_harvester.transform.resource_types import ResourceTypeDetector
 from cds_rdm.inspire_harvester.transform.splitter import InspireVersionSplitter
-from cds_rdm.inspire_harvester.utils import assert_unique_ids, deep_merge_all
 
 
 class RDMEntry:
@@ -117,6 +117,7 @@ class Inspire2RDM:
     ):
         """Initializes the Inspire2RDM class."""
         self.policy = policy
+        self.composer = RecordComposer(policy=policy)
 
         self.inspire_record = inspire_record
         self.inspire_original_metadata = inspire_record["metadata"]
@@ -210,9 +211,4 @@ class Inspire2RDM:
         """Perform record transformation."""
         self.logger.debug("Start transform_record")
         self.logger.info(f"Building mapper policy for {self.ctx.resource_type}")
-        mappers = self.policy.build_for(self.ctx.resource_type)
-        assert_unique_ids(mappers)
-        patches = [m.apply(self.inspire_record, self.ctx, self.logger) for m in mappers]
-
-        out_record = deep_merge_all(patches)
-        return out_record
+        return self.composer.compose(self.inspire_record, self.ctx, self.logger)
