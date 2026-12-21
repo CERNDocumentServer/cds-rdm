@@ -198,7 +198,7 @@ CERN_CUSTOM_FIELDS_UI = {
             props=dict(
                 label=_("Facilities"),
                 type="text",
-                description="You should fill this field with one of the research facilities e.g ISOLDE, HiRadMat etc.",
+                description="You should fill this field with one of the research facilities e.g CERN ISOLDE, HiRadMat etc.",
                 multiple_values=True,
                 placeholder=_(
                     "The specific facility beam of the data record, e.g ISOLDE, HiRadMat etc."
